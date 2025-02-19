@@ -2,9 +2,8 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
+using Rhino;
 using Rhino.UI;
-using Eto.Forms;
-using Eto.Drawing;
 
 namespace MediaViewer
 {
@@ -19,16 +18,25 @@ namespace MediaViewer
         public MediaViewerPanel()
         {
             InitializeComponents();
+            
+            // Set panel background to #323232 (50, 50, 50)
+            var panelColor = Color.FromArgb(50, 50, 50);
+            BackColor = panelColor;
+            pictureBox.BackColor = panelColor;
+            browseButton.BackColor = panelColor;
+            browseButton.ForeColor = Color.White;
         }
 
         private void InitializeComponents()
         {
+            var panelColor = Color.FromArgb(50, 50, 50);
+            
             // Create and configure the PictureBox
             pictureBox = new System.Windows.Forms.PictureBox
             {
                 Dock = System.Windows.Forms.DockStyle.Fill,
                 SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom,
-                BackColor = System.Drawing.Color.White
+                BackColor = panelColor
             };
 
             // Create and configure the Browse button
@@ -36,7 +44,9 @@ namespace MediaViewer
             {
                 Text = "Browse",
                 Dock = System.Windows.Forms.DockStyle.Bottom,
-                Height = 30
+                Height = 30,
+                BackColor = panelColor,
+                ForeColor = Color.White
             };
             browseButton.Click += BrowseButton_Click;
 
