@@ -7,6 +7,7 @@ using Rhino.UI;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace MediaViewer
 {
@@ -22,39 +23,57 @@ namespace MediaViewer
         private System.Windows.Forms.Button rightButton;
         private List<string> imagePaths = new List<string>();
         private int currentImageIndex = -1;
+        private Panel bottomPanel;
 
         public MediaViewerPanel()
         {
             InitializeComponents();
-            
-            var panelColor = Color.FromArgb(50, 50, 50);
-            BackColor = panelColor;
-            UpdateControlColors(panelColor);
-        }
-
-        private void UpdateControlColors(Color panelColor)
-        {
-            pictureBox.BackColor = panelColor;
-            browseButton.BackColor = panelColor;
-            browseFolderButton.BackColor = panelColor;
-            
-            browseButton.ForeColor = Color.White;
-            browseFolderButton.ForeColor = Color.White;
         }
 
         private void InitializeComponents()
         {
-            var panelColor = Color.FromArgb(50, 50, 50);
-            
+            // Create bottom panel
+            bottomPanel = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 40,
+                BackColor = Color.FromArgb(50, 50, 50)
+            };
+
             // Picture Box
             pictureBox = new PictureBox
             {
                 Dock = DockStyle.Fill,
                 SizeMode = PictureBoxSizeMode.Zoom,
-                BackColor = panelColor
+                BackColor = Color.FromArgb(50, 50, 50)
             };
 
-            // Navigation Buttons with improved visibility
+            // Browse buttons
+            browseButton = new Button
+            {
+                Text = "Select Files",
+                Width = 100,
+                Height = 30,
+                ForeColor = Color.White,
+                BackColor = Color.FromArgb(60, 60, 60),
+                FlatStyle = FlatStyle.Flat
+            };
+            browseButton.FlatAppearance.BorderSize = 0;
+            browseButton.Click += BrowseButton_Click;
+
+            browseFolderButton = new Button
+            {
+                Text = "Select Folder",
+                Width = 100,
+                Height = 30,
+                ForeColor = Color.White,
+                BackColor = Color.FromArgb(60, 60, 60),
+                FlatStyle = FlatStyle.Flat
+            };
+            browseFolderButton.FlatAppearance.BorderSize = 0;
+            browseFolderButton.Click += BrowseFolderButton_Click;
+
+            // Navigation Buttons
             leftButton = new Button
             {
                 Text = "◀",
@@ -67,9 +86,7 @@ namespace MediaViewer
                 Visible = false
             };
             leftButton.FlatAppearance.BorderSize = 0;
-            leftButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(80, 80, 80);
             leftButton.Click += PrevButton_Click;
-            leftButton.BringToFront();
 
             rightButton = new Button
             {
@@ -83,48 +100,27 @@ namespace MediaViewer
                 Visible = false
             };
             rightButton.FlatAppearance.BorderSize = 0;
-            rightButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(80, 80, 80);
             rightButton.Click += NextButton_Click;
-            rightButton.BringToFront();
 
-            // Bottom panel for buttons
-            var bottomPanel = new Panel
-            {
-                Dock = DockStyle.Bottom,
-                Height = 30,
-                BackColor = panelColor
-            };
-
-            // Browse buttons
-            browseButton = new Button
-            {
-                Text = "Select Files",
-                Width = 100,
-                BackColor = panelColor,
-                ForeColor = Color.White
-            };
-            browseButton.Click += BrowseButton_Click;
-
-            browseFolderButton = new Button
-            {
-                Text = "Select Folder",
-                Width = 100,
-                BackColor = panelColor,
-                ForeColor = Color.White
-            };
-            browseFolderButton.Click += BrowseFolderButton_Click;
-
-            // Layout
+            // Add controls to bottom panel
             bottomPanel.Controls.Add(browseButton);
             bottomPanel.Controls.Add(browseFolderButton);
-            browseButton.Left = 5;
-            browseFolderButton.Left = browseButton.Right + 5;
 
-            // Add controls in specific order
+            // Position buttons
+            browseButton.Left = 5;
+            browseButton.Top = (bottomPanel.Height - browseButton.Height) / 2;
+            browseFolderButton.Left = browseButton.Right + 5;
+            browseFolderButton.Top = browseButton.Top;
+
+            // Add controls to form
             Controls.Add(pictureBox);
             Controls.Add(bottomPanel);
-            Controls.Add(leftButton);    // Add buttons last to keep them on top
+            Controls.Add(leftButton);
             Controls.Add(rightButton);
+
+            // Set initial size
+            this.Size = new Size(800, 600);
+            PositionNavigationButtons();
         }
 
         private void PositionNavigationButtons()
