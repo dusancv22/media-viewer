@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using System.Runtime.InteropServices;
 using Rhino.UI;
 using Eto.Forms;
 using Eto.Drawing;
@@ -86,15 +87,15 @@ namespace MediaViewer
     /// <summary>
     /// This represents the actual panel that will be saved in Rhino.
     /// </summary>
+    [System.Runtime.InteropServices.Guid("FC647413-3ED6-42DC-B089-0DA35AEE59DE")]
     public class MediaViewerPanelHost : System.Windows.Forms.UserControl
     {
         private static MediaViewerPanelHost instance;
-        public static MediaViewerPanelHost Instance => instance ?? (instance = new MediaViewerPanelHost());
+        public static MediaViewerPanelHost Instance => instance ?? (instance = new MediaViewerPanelHost(0));
 
-        private readonly uint docSn = 0;
         private MediaViewerPanel panelUserControl;
 
-        private MediaViewerPanelHost()
+        public MediaViewerPanelHost(uint documentSerialNumber)
         {
             // Create the user control
             panelUserControl = new MediaViewerPanel();
