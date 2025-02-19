@@ -4,6 +4,9 @@ using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using Rhino;
 using Rhino.UI;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 namespace MediaViewer
 {
@@ -14,45 +17,159 @@ namespace MediaViewer
     {
         private System.Windows.Forms.PictureBox pictureBox;
         private System.Windows.Forms.Button browseButton;
-        
+        private System.Windows.Forms.Button browseFolderButton;
+        private System.Windows.Forms.Button leftButton;
+        private System.Windows.Forms.Button rightButton;
+        private List<string> imagePaths = new List<string>();
+        private int currentImageIndex = -1;
+
         public MediaViewerPanel()
         {
             InitializeComponents();
             
-            // Set panel background to #323232 (50, 50, 50)
             var panelColor = Color.FromArgb(50, 50, 50);
             BackColor = panelColor;
+            UpdateControlColors(panelColor);
+        }
+
+        private void UpdateControlColors(Color panelColor)
+        {
             pictureBox.BackColor = panelColor;
             browseButton.BackColor = panelColor;
+            browseFolderButton.BackColor = panelColor;
+            
             browseButton.ForeColor = Color.White;
+            browseFolderButton.ForeColor = Color.White;
         }
 
         private void InitializeComponents()
         {
             var panelColor = Color.FromArgb(50, 50, 50);
             
-            // Create and configure the PictureBox
-            pictureBox = new System.Windows.Forms.PictureBox
+            // Picture Box
+            pictureBox = new PictureBox
             {
-                Dock = System.Windows.Forms.DockStyle.Fill,
-                SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom,
+                Dock = DockStyle.Fill,
+                SizeMode = PictureBoxSizeMode.Zoom,
                 BackColor = panelColor
             };
 
-            // Create and configure the Browse button
-            browseButton = new System.Windows.Forms.Button
+            // Navigation Buttons with improved visibility
+            leftButton = new Button
             {
-                Text = "Browse",
-                Dock = System.Windows.Forms.DockStyle.Bottom,
+                Text = "◀",
+                Width = 40,
+                Height = 40,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(60, 60, 60),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 16),
+                Visible = false
+            };
+            leftButton.FlatAppearance.BorderSize = 0;
+            leftButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(80, 80, 80);
+            leftButton.Click += PrevButton_Click;
+            leftButton.BringToFront();
+
+            rightButton = new Button
+            {
+                Text = "▶",
+                Width = 40,
+                Height = 40,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(60, 60, 60),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 16),
+                Visible = false
+            };
+            rightButton.FlatAppearance.BorderSize = 0;
+            rightButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(80, 80, 80);
+            rightButton.Click += NextButton_Click;
+            rightButton.BringToFront();
+
+            // Bottom panel for buttons
+            var bottomPanel = new Panel
+            {
+                Dock = DockStyle.Bottom,
                 Height = 30,
+                BackColor = panelColor
+            };
+
+            // Browse buttons
+            browseButton = new Button
+            {
+                Text = "Select Files",
+                Width = 100,
                 BackColor = panelColor,
                 ForeColor = Color.White
             };
             browseButton.Click += BrowseButton_Click;
 
-            // Add controls to panel
+            browseFolderButton = new Button
+            {
+                Text = "Select Folder",
+                Width = 100,
+                BackColor = panelColor,
+                ForeColor = Color.White
+            };
+            browseFolderButton.Click += BrowseFolderButton_Click;
+
+            // Layout
+            bottomPanel.Controls.Add(browseButton);
+            bottomPanel.Controls.Add(browseFolderButton);
+            browseButton.Left = 5;
+            browseFolderButton.Left = browseButton.Right + 5;
+
+            // Add controls in specific order
             Controls.Add(pictureBox);
-            Controls.Add(browseButton);
+            Controls.Add(bottomPanel);
+            Controls.Add(leftButton);    // Add buttons last to keep them on top
+            Controls.Add(rightButton);
+        }
+
+        private void PositionNavigationButtons()
+        {
+            if (pictureBox != null)
+            {
+                // Position buttons with more padding from edges
+                leftButton.Location = new Point(20, (Height - leftButton.Height) / 2);
+                rightButton.Location = new Point(Width - rightButton.Width - 20, (Height - rightButton.Height) / 2);
+                
+                // Ensure buttons stay on top
+                leftButton.BringToFront();
+                rightButton.BringToFront();
+            }
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            PositionNavigationButtons();
+        }
+
+        private void LoadImage(int index)
+        {
+            if (index >= 0 && index < imagePaths.Count)
+            {
+                try
+                {
+                    if (pictureBox.Image != null)
+                    {
+                        pictureBox.Image.Dispose();
+                    }
+                    pictureBox.Image = Image.FromFile(imagePaths[index]);
+                    currentImageIndex = index;
+                    
+                    // Update navigation buttons
+                    leftButton.Visible = currentImageIndex > 0;
+                    rightButton.Visible = currentImageIndex < imagePaths.Count - 1;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Error loading image: {ex.Message}", "Error", 
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
         }
 
         private void BrowseButton_Click(object sender, EventArgs e)
@@ -61,23 +178,53 @@ namespace MediaViewer
             {
                 openFileDialog.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.gif;*.bmp|All files (*.*)|*.*";
                 openFileDialog.FilterIndex = 1;
+                openFileDialog.Multiselect = true;
 
                 if (openFileDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                 {
-                    try
+                    imagePaths = openFileDialog.FileNames.ToList();
+                    LoadImage(0);
+                }
+            }
+        }
+
+        private void BrowseFolderButton_Click(object sender, EventArgs e)
+        {
+            using (System.Windows.Forms.FolderBrowserDialog folderDialog = new System.Windows.Forms.FolderBrowserDialog())
+            {
+                if (folderDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                {
+                    string[] supportedExtensions = { "*.jpg", "*.jpeg", "*.png", "*.gif", "*.bmp" };
+                    imagePaths = supportedExtensions
+                        .SelectMany(ext => Directory.GetFiles(folderDialog.SelectedPath, ext))
+                        .ToList();
+                    
+                    if (imagePaths.Any())
                     {
-                        if (pictureBox.Image != null)
-                        {
-                            pictureBox.Image.Dispose();
-                        }
-                        pictureBox.Image = System.Drawing.Image.FromFile(openFileDialog.FileName);
+                        LoadImage(0);
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        System.Windows.Forms.MessageBox.Show($"Error loading image: {ex.Message}", "Error", 
-                            System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
+                        System.Windows.Forms.MessageBox.Show("No supported images found in the selected folder.", 
+                            "No Images", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Information);
                     }
                 }
+            }
+        }
+
+        private void PrevButton_Click(object sender, EventArgs e)
+        {
+            if (currentImageIndex > 0)
+            {
+                LoadImage(currentImageIndex - 1);
+            }
+        }
+
+        private void NextButton_Click(object sender, EventArgs e)
+        {
+            if (currentImageIndex < imagePaths.Count - 1)
+            {
+                LoadImage(currentImageIndex + 1);
             }
         }
 
