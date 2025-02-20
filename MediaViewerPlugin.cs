@@ -29,7 +29,7 @@ namespace MediaViewer
             try
             {
                 var panelType = typeof(MediaViewerPanelHost);
-                var icon = Properties.Resources.plugin_utility;
+                var icon = Properties.Resources.plugin_utility16;
                 Rhino.UI.Panels.RegisterPanel(this, panelType, "Media Viewer", icon);
                 return LoadReturnCode.Success;
             }

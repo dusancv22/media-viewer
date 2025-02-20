@@ -35,9 +35,16 @@ namespace MediaViewer.Properties {
             }
         }
         
-        internal static System.Drawing.Icon plugin_utility {
+        internal static System.Drawing.Icon plugin_utility16 {
             get {
-                object obj = ResourceManager.GetObject("plugin_utility", resourceCulture);
+                object obj = ResourceManager.GetObject("plugin_utility16", resourceCulture);
+                return ((System.Drawing.Icon)(obj));
+            }
+        }
+        
+        internal static System.Drawing.Icon plugin_utility24 {
+            get {
+                object obj = ResourceManager.GetObject("plugin_utility24", resourceCulture);
                 return ((System.Drawing.Icon)(obj));
             }
         }
