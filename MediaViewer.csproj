@@ -14,14 +14,17 @@
     <TargetExt>.rhp</TargetExt>
     <NoWarn>NU1701</NoWarn>
     <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>
   
   <PropertyGroup>
     <!-- Specifies information for Assembly and Yak -->
+    <!--
     <Version>1.0</Version>
     <Title>MediaViewer</Title>
     <Company>MediaViewer Authors</Company>
     <Description>Description of MediaViewer</Description>
+    -->
   </PropertyGroup>
   
   <ItemGroup>

@@ -24,9 +24,6 @@ namespace MediaViewer
         private List<string> imagePaths = new List<string>();
         private int currentImageIndex = -1;
         private Panel bottomPanel;
-        private Button toggleModeButton;
-        private Button addVideoButton;
-        private bool isVideoMode = false;
 
         public MediaViewerPanel()
         {
@@ -76,32 +73,6 @@ namespace MediaViewer
             browseFolderButton.FlatAppearance.BorderSize = 0;
             browseFolderButton.Click += BrowseFolderButton_Click;
 
-            // Add toggle and video buttons
-            toggleModeButton = new Button
-            {
-                Text = "Switch to Video",
-                Width = 100,
-                Height = 30,
-                ForeColor = Color.White,
-                BackColor = Color.FromArgb(60, 60, 60),
-                FlatStyle = FlatStyle.Flat
-            };
-            toggleModeButton.FlatAppearance.BorderSize = 0;
-            toggleModeButton.Click += ToggleModeButton_Click;
-
-            addVideoButton = new Button
-            {
-                Text = "Add Video",
-                Width = 100,
-                Height = 30,
-                ForeColor = Color.White,
-                BackColor = Color.FromArgb(60, 60, 60),
-                FlatStyle = FlatStyle.Flat,
-                Visible = false
-            };
-            addVideoButton.FlatAppearance.BorderSize = 0;
-            addVideoButton.Click += AddVideoButton_Click;
-
             // Navigation Buttons
             leftButton = new Button
             {
@@ -131,27 +102,15 @@ namespace MediaViewer
             rightButton.FlatAppearance.BorderSize = 0;
             rightButton.Click += NextButton_Click;
 
-            // Add controls to bottom panel
-            bottomPanel.Controls.Add(browseButton);
-            bottomPanel.Controls.Add(browseFolderButton);
-            bottomPanel.Controls.Add(toggleModeButton);
-            bottomPanel.Controls.Add(addVideoButton);
+            // Add controls to form
+            Controls.AddRange(new Control[] { pictureBox, bottomPanel, leftButton, rightButton });
+            bottomPanel.Controls.AddRange(new Control[] { browseButton, browseFolderButton });
 
-            // Position all buttons
+            // Add back the button positioning
             browseButton.Left = 5;
             browseButton.Top = (bottomPanel.Height - browseButton.Height) / 2;
             browseFolderButton.Left = browseButton.Right + 5;
             browseFolderButton.Top = browseButton.Top;
-            toggleModeButton.Left = browseFolderButton.Right + 5;
-            toggleModeButton.Top = browseButton.Top;
-            addVideoButton.Left = toggleModeButton.Right + 5;
-            addVideoButton.Top = browseButton.Top;
-
-            // Add controls to form
-            Controls.Add(pictureBox);
-            Controls.Add(bottomPanel);
-            Controls.Add(leftButton);
-            Controls.Add(rightButton);
 
             // Set initial size
             this.Size = new Size(800, 600);
@@ -256,48 +215,6 @@ namespace MediaViewer
             if (currentImageIndex < imagePaths.Count - 1)
             {
                 LoadImage(currentImageIndex + 1);
-            }
-        }
-
-        private void ToggleModeButton_Click(object sender, EventArgs e)
-        {
-            isVideoMode = !isVideoMode;
-            UpdateModeUI();
-        }
-
-        private void UpdateModeUI()
-        {
-            pictureBox.Visible = !isVideoMode;
-            browseButton.Visible = !isVideoMode;
-            browseFolderButton.Visible = !isVideoMode;
-            addVideoButton.Visible = isVideoMode;
-            leftButton.Visible = !isVideoMode && currentImageIndex > 0;
-            rightButton.Visible = !isVideoMode && currentImageIndex < imagePaths.Count - 1;
-            toggleModeButton.Text = isVideoMode ? "Switch to Images" : "Switch to Video";
-        }
-
-        private void AddVideoButton_Click(object sender, EventArgs e)
-        {
-            using (var dialog = new VideoUrlDialog())
-            {
-                if (dialog.ShowDialog() == DialogResult.OK)
-                {
-                    try
-                    {
-                        string videoId = dialog.VideoUrl;
-                        string url = $"https://www.youtube.com/watch?v={videoId}";
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                        {
-                            FileName = url,
-                            UseShellExecute = true
-                        });
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show($"Error opening video: {ex.Message}", "Error", 
-                            MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
-                }
             }
         }
 
