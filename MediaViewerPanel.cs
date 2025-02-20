@@ -24,6 +24,7 @@ namespace MediaViewer
         private List<string> imagePaths = new List<string>();
         private int currentImageIndex = -1;
         private Panel bottomPanel;
+        private bool isHovering = false;
 
         public MediaViewerPanel()
         {
@@ -115,6 +116,18 @@ namespace MediaViewer
             // Set initial size
             this.Size = new Size(800, 600);
             PositionNavigationButtons();
+
+            // Initialize arrows as invisible
+            leftButton.Visible = false;
+            rightButton.Visible = false;
+
+            // Add mouse events to pictureBox and arrows
+            pictureBox.MouseEnter += Control_MouseEnter;
+            pictureBox.MouseLeave += Control_MouseLeave;
+            leftButton.MouseEnter += Control_MouseEnter;
+            leftButton.MouseLeave += Control_MouseLeave;
+            rightButton.MouseEnter += Control_MouseEnter;
+            rightButton.MouseLeave += Control_MouseLeave;
         }
 
         private void PositionNavigationButtons()
@@ -137,6 +150,39 @@ namespace MediaViewer
             PositionNavigationButtons();
         }
 
+        private void Control_MouseEnter(object sender, EventArgs e)
+        {
+            UpdateArrowsVisibility(true);
+        }
+
+        private void Control_MouseLeave(object sender, EventArgs e)
+        {
+            // Check if the mouse is still over any of the controls
+            Point mousePoint = this.PointToClient(Cursor.Position);
+            bool overPicture = pictureBox.ClientRectangle.Contains(pictureBox.PointToClient(Cursor.Position));
+            bool overLeftArrow = leftButton.Bounds.Contains(mousePoint);
+            bool overRightArrow = rightButton.Bounds.Contains(mousePoint);
+
+            if (!overPicture && !overLeftArrow && !overRightArrow)
+            {
+                UpdateArrowsVisibility(false);
+            }
+        }
+
+        private void UpdateArrowsVisibility(bool isHovering)
+        {
+            if (isHovering && imagePaths.Any())
+            {
+                leftButton.Visible = currentImageIndex > 0;
+                rightButton.Visible = currentImageIndex < imagePaths.Count - 1;
+            }
+            else
+            {
+                leftButton.Visible = false;
+                rightButton.Visible = false;
+            }
+        }
+
         private void LoadImage(int index)
         {
             if (index >= 0 && index < imagePaths.Count)
@@ -149,10 +195,6 @@ namespace MediaViewer
                     }
                     pictureBox.Image = Image.FromFile(imagePaths[index]);
                     currentImageIndex = index;
-                    
-                    // Update navigation buttons
-                    leftButton.Visible = currentImageIndex > 0;
-                    rightButton.Visible = currentImageIndex < imagePaths.Count - 1;
                 }
                 catch (Exception ex)
                 {
