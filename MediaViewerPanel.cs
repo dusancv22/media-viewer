@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
+
 namespace MediaViewer
 {
     /// <summary>
@@ -25,6 +26,8 @@ namespace MediaViewer
         private int currentImageIndex = -1;
         private Panel bottomPanel;
         private bool isHovering = false;
+        private Button darkThemeButton;
+        private Button lightThemeButton;
 
         public MediaViewerPanel()
         {
@@ -33,85 +36,82 @@ namespace MediaViewer
 
         private void InitializeComponents()
         {
-            // Create bottom panel
+            // Create bottom panel with light theme initially
             bottomPanel = new Panel
             {
                 Dock = DockStyle.Bottom,
                 Height = 40,
-                BackColor = Color.FromArgb(50, 50, 50)
+                BackColor = Color.FromArgb(233, 235, 239) // Light theme
             };
 
-            // Picture Box
+            // Picture Box with light theme
             pictureBox = new PictureBox
             {
                 Dock = DockStyle.Fill,
                 SizeMode = PictureBoxSizeMode.Zoom,
-                BackColor = Color.FromArgb(50, 50, 50)
+                BackColor = Color.FromArgb(233, 235, 239) // Light theme
             };
 
-            // Browse buttons
-            browseButton = new Button
-            {
-                Text = "Select Files",
-                Width = 100,
-                Height = 30,
-                ForeColor = Color.White,
-                BackColor = Color.FromArgb(60, 60, 60),
-                FlatStyle = FlatStyle.Flat
-            };
-            browseButton.FlatAppearance.BorderSize = 0;
+            // Browse buttons with light theme
+            browseButton = CreateThemedButton("Select Files", true);
             browseButton.Click += BrowseButton_Click;
 
-            browseFolderButton = new Button
-            {
-                Text = "Select Folder",
-                Width = 100,
-                Height = 30,
-                ForeColor = Color.White,
-                BackColor = Color.FromArgb(60, 60, 60),
-                FlatStyle = FlatStyle.Flat
-            };
-            browseFolderButton.FlatAppearance.BorderSize = 0;
+            browseFolderButton = CreateThemedButton("Select Folder", true);
             browseFolderButton.Click += BrowseFolderButton_Click;
-
-            // Navigation Buttons
-            leftButton = new Button
-            {
-                Text = "◀",
-                Width = 40,
-                Height = 40,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(60, 60, 60),
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 16),
-                Visible = false
-            };
-            leftButton.FlatAppearance.BorderSize = 0;
+            
+            // Navigation Buttons with light theme
+            leftButton = CreateThemedButton("◀", true);
+            leftButton.Font = new Font("Segoe UI", 16);
+            leftButton.Width = leftButton.Height = 40;
+            leftButton.Visible = false;
             leftButton.Click += PrevButton_Click;
 
-            rightButton = new Button
-            {
-                Text = "▶",
-                Width = 40,
-                Height = 40,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(60, 60, 60),
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 16),
-                Visible = false
-            };
-            rightButton.FlatAppearance.BorderSize = 0;
+            rightButton = CreateThemedButton("▶", true);
+            rightButton.Font = new Font("Segoe UI", 16);
+            rightButton.Width = rightButton.Height = 40;
+            rightButton.Visible = false;
             rightButton.Click += NextButton_Click;
+
+            // Create color swatch buttons
+            darkThemeButton = new Button
+            {
+                Width = 20,
+                Height = 20,
+                BackColor = Color.FromArgb(50, 50, 50),
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand
+            };
+            darkThemeButton.FlatAppearance.BorderColor = Color.Gray;
+            darkThemeButton.Click += (s, e) => ChangeTheme(false);
+
+            lightThemeButton = new Button
+            {
+                Width = 20,
+                Height = 20,
+                BackColor = Color.FromArgb(233, 235, 239),
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand
+            };
+            lightThemeButton.FlatAppearance.BorderColor = Color.Gray;
+            lightThemeButton.Click += (s, e) => ChangeTheme(true);
 
             // Add controls to form
             Controls.AddRange(new Control[] { pictureBox, bottomPanel, leftButton, rightButton });
-            bottomPanel.Controls.AddRange(new Control[] { browseButton, browseFolderButton });
+            bottomPanel.Controls.AddRange(new Control[] { browseButton, browseFolderButton, darkThemeButton, lightThemeButton });
 
             // Add back the button positioning
             browseButton.Left = 5;
             browseButton.Top = (bottomPanel.Height - browseButton.Height) / 2;
             browseFolderButton.Left = browseButton.Right + 5;
             browseFolderButton.Top = browseButton.Top;
+
+            // Position the color swatches
+            darkThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
+            lightThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
+            darkThemeButton.Left = bottomPanel.Width - darkThemeButton.Width - lightThemeButton.Width - 10;
+            lightThemeButton.Left = bottomPanel.Width - lightThemeButton.Width - 5;
+            darkThemeButton.Top = (bottomPanel.Height - darkThemeButton.Height) / 2;
+            lightThemeButton.Top = (bottomPanel.Height - lightThemeButton.Height) / 2;
 
             // Set initial size
             this.Size = new Size(800, 600);
@@ -128,6 +128,21 @@ namespace MediaViewer
             leftButton.MouseLeave += Control_MouseLeave;
             rightButton.MouseEnter += Control_MouseEnter;
             rightButton.MouseLeave += Control_MouseLeave;
+        }
+
+        private Button CreateThemedButton(string text, bool isLight)
+        {
+            var button = new Button
+            {
+                Text = text,
+                Width = 100,
+                Height = 30,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = isLight ? Color.FromArgb(233, 235, 239) : Color.FromArgb(50, 50, 50),
+                ForeColor = isLight ? Color.Black : Color.White
+            };
+            button.FlatAppearance.BorderColor = Color.Gray;
+            return button;
         }
 
         private void PositionNavigationButtons()
@@ -270,6 +285,36 @@ namespace MediaViewer
                 }
             }
             base.Dispose(disposing);
+        }
+
+        private void ChangeTheme(bool isLight)
+        {
+            Color backgroundColor = isLight ? Color.FromArgb(233, 235, 239) : Color.FromArgb(50, 50, 50);
+            
+            // Update panel backgrounds
+            this.BackColor = backgroundColor;
+            pictureBox.BackColor = backgroundColor;
+            bottomPanel.BackColor = backgroundColor;
+
+            // Update button themes
+            foreach (Control control in bottomPanel.Controls)
+            {
+                if (control is Button button && button != darkThemeButton && button != lightThemeButton)
+                {
+                    button.BackColor = backgroundColor;
+                    button.ForeColor = isLight ? Color.Black : Color.White;
+                    button.FlatAppearance.BorderColor = Color.Gray;
+                }
+            }
+
+            // Update navigation buttons
+            leftButton.BackColor = backgroundColor;
+            leftButton.ForeColor = isLight ? Color.Black : Color.White;
+            leftButton.FlatAppearance.BorderColor = Color.Gray;
+            
+            rightButton.BackColor = backgroundColor;
+            rightButton.ForeColor = isLight ? Color.Black : Color.White;
+            rightButton.FlatAppearance.BorderColor = Color.Gray;
         }
     }
 
