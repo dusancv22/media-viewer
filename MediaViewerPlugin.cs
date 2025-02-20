@@ -1,6 +1,8 @@
 ﻿using System;
 using Rhino;
 using Rhino.PlugIns;
+using System.Drawing;
+using MediaViewer.Properties;
 
 namespace MediaViewer
 {
@@ -27,7 +29,8 @@ namespace MediaViewer
             try
             {
                 var panelType = typeof(MediaViewerPanelHost);
-                Rhino.UI.Panels.RegisterPanel(this, panelType, "Media Viewer", null);
+                var icon = Properties.Resources.plugin_utility;
+                Rhino.UI.Panels.RegisterPanel(this, panelType, "Media Viewer", icon);
                 return LoadReturnCode.Success;
             }
             catch (Exception ex)

@@ -42,4 +42,10 @@
     <Reference Include="WindowsBase" Condition="'$(TargetFramework)' == 'net48'" />
   </ItemGroup>
   
+  <ItemGroup>
+    <Content Include="Resources\**">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  
 </Project>
