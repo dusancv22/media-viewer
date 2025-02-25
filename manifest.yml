@@ -1,0 +1,27 @@
+name: media-viewer
+version: 1.0.0
+authors:
+  - How to Rhino
+description: Image plugin for Rhino that allows you to view images directly within Rhino's interface used as a Rhino panel.
+url: https://howtorhino.com
+icon: https://s3.us-east-1.amazonaws.com/exercise.files/Workshops+Mini+Courses+Files/icon_32x32.png
+
+# Keywords help users find your package
+keywords:
+  - media viewer
+  - image viewer
+  - image panel
+  - image plugin
+
+# License is required
+license: MIT
+
+# Minimum Rhino version required
+platform:
+  os: win
+  arch: any
+  min_rhino: 8.0
+
+# Dependencies (if any)
+dependencies:
+  - grasshopper 

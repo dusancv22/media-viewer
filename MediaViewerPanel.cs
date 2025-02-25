@@ -9,7 +9,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-
 namespace MediaViewer
 {
     /// <summary>
@@ -28,6 +27,12 @@ namespace MediaViewer
         private bool isHovering = false;
         private Button darkThemeButton;
         private Button lightThemeButton;
+        private Button toggleModeButton;
+        private Button addVideoButton;
+        private bool isVideoMode = false;
+        private WebBrowser webBrowser;
+        private TextBox videoUrlTextBox;
+        private Label videoUrlLabel;
 
         public MediaViewerPanel()
         {
@@ -58,6 +63,51 @@ namespace MediaViewer
 
             browseFolderButton = CreateThemedButton("Select Folder", true);
             browseFolderButton.Click += BrowseFolderButton_Click;
+            
+            // Add WebBrowser instead of WebView2
+            webBrowser = new WebBrowser
+            {
+                Dock = DockStyle.Fill,
+                Visible = false,
+                ScriptErrorsSuppressed = true // Suppress script errors
+            };
+            Controls.Add(webBrowser);
+
+            // Initialize WebBrowser with current theme
+            InitializeWebBrowserBackground();
+
+            // Add toggle mode button
+            toggleModeButton = CreateThemedButton("Switch to Video", true);
+            toggleModeButton.Width = 120;
+            toggleModeButton.Click += ToggleModeButton_Click;
+
+            // Replace Add Video button with URL input field and label
+            videoUrlLabel = new Label
+            {
+                Text = "YouTube URL:",
+                AutoSize = true,
+                Visible = false,
+                ForeColor = Color.Black
+            };
+            
+            videoUrlTextBox = new TextBox
+            {
+                Width = 250,
+                Height = 23,
+                Visible = false
+            };
+            videoUrlTextBox.KeyDown += (s, e) => {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    LoadVideoFromTextBox();
+                }
+            };
+            
+            addVideoButton = CreateThemedButton("Load Video", true);
+            addVideoButton.Width = 90;
+            addVideoButton.Visible = false;
+            addVideoButton.Click += (s, e) => LoadVideoFromTextBox();
             
             // Navigation Buttons with light theme
             leftButton = CreateThemedButton("◀", true);
@@ -96,23 +146,43 @@ namespace MediaViewer
             lightThemeButton.Click += (s, e) => ChangeTheme(true);
 
             // Add controls to form
-            Controls.AddRange(new Control[] { pictureBox, bottomPanel, leftButton, rightButton });
-            bottomPanel.Controls.AddRange(new Control[] { browseButton, browseFolderButton, darkThemeButton, lightThemeButton });
+            Controls.AddRange(new Control[] { pictureBox, webBrowser, bottomPanel, leftButton, rightButton });
+            bottomPanel.Controls.AddRange(new Control[] { 
+                browseButton, browseFolderButton, toggleModeButton, 
+                videoUrlLabel, videoUrlTextBox, addVideoButton, 
+                darkThemeButton, lightThemeButton 
+            });
 
-            // Add back the button positioning
+            // Position buttons
             browseButton.Left = 5;
             browseButton.Top = (bottomPanel.Height - browseButton.Height) / 2;
             browseFolderButton.Left = browseButton.Right + 5;
             browseFolderButton.Top = browseButton.Top;
-
-            // Position the color swatches
-            darkThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
-            lightThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
-            darkThemeButton.Left = bottomPanel.Width - darkThemeButton.Width - lightThemeButton.Width - 10;
-            lightThemeButton.Left = bottomPanel.Width - lightThemeButton.Width - 5;
+            toggleModeButton.Left = browseFolderButton.Right + 5;
+            toggleModeButton.Top = browseButton.Top;
+            
+            // Position URL input elements - align to left
+            videoUrlLabel.Left = 5; // Start from the left edge
+            videoUrlLabel.Top = (bottomPanel.Height - videoUrlLabel.Height) / 2;
+            videoUrlLabel.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            
+            videoUrlTextBox.Left = videoUrlLabel.Right + 5;
+            videoUrlTextBox.Top = (bottomPanel.Height - videoUrlTextBox.Height) / 2;
+            videoUrlTextBox.Width = 200;
+            videoUrlTextBox.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            
+            addVideoButton.Left = videoUrlTextBox.Right + 5;
+            addVideoButton.Top = browseButton.Top;
+            addVideoButton.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            
+            // Position the color swatches at the right edge
             darkThemeButton.Top = (bottomPanel.Height - darkThemeButton.Height) / 2;
             lightThemeButton.Top = (bottomPanel.Height - lightThemeButton.Height) / 2;
-
+            darkThemeButton.Left = bottomPanel.Width - darkThemeButton.Width - lightThemeButton.Width - 10;
+            lightThemeButton.Left = bottomPanel.Width - lightThemeButton.Width - 5;
+            darkThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+            lightThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+            
             // Set initial size
             this.Size = new Size(800, 600);
             PositionNavigationButtons();
@@ -295,7 +365,10 @@ namespace MediaViewer
             this.BackColor = backgroundColor;
             pictureBox.BackColor = backgroundColor;
             bottomPanel.BackColor = backgroundColor;
-
+            
+            // Update text color for label
+            videoUrlLabel.ForeColor = isLight ? Color.Black : Color.White;
+            
             // Update button themes
             foreach (Control control in bottomPanel.Controls)
             {
@@ -315,6 +388,267 @@ namespace MediaViewer
             rightButton.BackColor = backgroundColor;
             rightButton.ForeColor = isLight ? Color.Black : Color.White;
             rightButton.FlatAppearance.BorderColor = Color.Gray;
+            
+            // If in video mode, update the WebBrowser background
+            if (isVideoMode)
+            {
+                if (!string.IsNullOrEmpty(videoUrlTextBox.Text))
+                {
+                    // If a video is loaded, reload it to apply the new theme
+                    LoadVideoFromTextBox();
+                }
+                else
+                {
+                    // If no video is loaded, just update the background
+                    InitializeWebBrowserBackground();
+                }
+            }
+        }
+
+        // Toggle between image and video modes
+        private void ToggleModeButton_Click(object sender, EventArgs e)
+        {
+            isVideoMode = !isVideoMode;
+            
+            // Initialize WebBrowser background when switching to video mode
+            if (isVideoMode)
+            {
+                InitializeWebBrowserBackground();
+            }
+            
+            UpdateModeUI();
+            
+            // Apply current theme to the video mode
+            if (isVideoMode)
+            {
+                // Force the background color to match current theme
+                bool isLight = this.BackColor.GetBrightness() > 0.5;
+                ChangeTheme(isLight);
+            }
+        }
+
+        // Update UI based on current mode
+        private void UpdateModeUI()
+        {
+            pictureBox.Visible = !isVideoMode;
+            webBrowser.Visible = isVideoMode;
+            
+            // Show/hide elements based on mode
+            if (isVideoMode)
+            {
+                // Video mode layout
+                browseButton.Visible = false;
+                browseFolderButton.Visible = false;
+                
+                // Show video controls
+                videoUrlLabel.Visible = true;
+                videoUrlTextBox.Visible = true;
+                addVideoButton.Visible = true;
+                toggleModeButton.Visible = true;
+                
+                // Position toggle button at the left
+                toggleModeButton.Left = 5;
+                toggleModeButton.Top = browseButton.Top;
+                
+                // Position URL controls after the toggle button
+                videoUrlLabel.Left = toggleModeButton.Right + 10;
+                videoUrlTextBox.Left = videoUrlLabel.Right + 5;
+                addVideoButton.Left = videoUrlTextBox.Right + 5;
+            }
+            else
+            {
+                // Image mode layout
+                browseButton.Visible = true;
+                browseFolderButton.Visible = true;
+                
+                // Hide video controls
+                videoUrlLabel.Visible = false;
+                videoUrlTextBox.Visible = false;
+                addVideoButton.Visible = false;
+                toggleModeButton.Visible = true;
+                
+                // Position toggle button after browse folder button
+                toggleModeButton.Left = browseFolderButton.Right + 5;
+            }
+            
+            // Update navigation buttons
+            leftButton.Visible = !isVideoMode && currentImageIndex > 0;
+            rightButton.Visible = !isVideoMode && currentImageIndex < imagePaths.Count - 1;
+            
+            // Update toggle button text
+            toggleModeButton.Text = isVideoMode ? "Switch to Images" : "Switch to Video";
+            
+            // Update label color based on theme
+            videoUrlLabel.ForeColor = this.BackColor.GetBrightness() < 0.5 ? Color.White : Color.Black;
+            
+            // Ensure proper layout
+            OnResize(EventArgs.Empty);
+        }
+
+        // Handle resize events to ensure proper layout
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            
+            // Always position color swatches at the right edge
+            darkThemeButton.Left = bottomPanel.Width - darkThemeButton.Width - lightThemeButton.Width - 10;
+            lightThemeButton.Left = bottomPanel.Width - lightThemeButton.Width - 5;
+            
+            // Adjust URL textbox width based on available space
+            if (isVideoMode)
+            {
+                int maxWidth = darkThemeButton.Left - videoUrlLabel.Left - videoUrlLabel.Width - addVideoButton.Width - 30;
+                if (maxWidth > 50) // Ensure we have at least some minimum width
+                {
+                    videoUrlTextBox.Width = maxWidth;
+                    addVideoButton.Left = videoUrlTextBox.Right + 5;
+                }
+            }
+            
+            PositionNavigationButtons();
+        }
+
+        // Load video from text box
+        private void LoadVideoFromTextBox()
+        {
+            if (string.IsNullOrWhiteSpace(videoUrlTextBox.Text))
+            {
+                MessageBox.Show("Please enter a YouTube URL", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            try
+            {
+                string videoId = ExtractVideoId(videoUrlTextBox.Text);
+                if (string.IsNullOrEmpty(videoId))
+                {
+                    MessageBox.Show("Invalid YouTube URL", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                // Get the exact same background color as the panel
+                Color panelColor = this.BackColor;
+                string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
+                
+                // Improved HTML with embedded YouTube player
+                string html = $@"
+                    <!DOCTYPE html>
+                    <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
+                    <head>
+                        <style>
+                            html, body {{
+                                margin: 0;
+                                padding: 0;
+                                background-color: {backgroundColor};
+                                overflow: hidden;
+                                width: 100%;
+                                height: 100%;
+                            }}
+                            body {{
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                            }}
+                            .video-container {{
+                                position: relative;
+                                width: 100%;
+                                height: 100%;
+                                background-color: {backgroundColor};
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                            }}
+                            .aspect-ratio-container {{
+                                width: 100%;
+                                height: 0;
+                                padding-bottom: 56.25%;
+                                position: relative;
+                                background-color: {backgroundColor};
+                            }}
+                            iframe {{
+                                position: absolute;
+                                top: 0;
+                                left: 0;
+                                width: 100%;
+                                height: 100%;
+                                border: none;
+                            }}
+                        </style>
+                    </head>
+                    <body>
+                        <div class='video-container'>
+                            <div class='aspect-ratio-container'>
+                                <iframe 
+                                    src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0'
+                                    frameborder='0'
+                                    allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
+                                    allowfullscreen>
+                                </iframe>
+                            </div>
+                        </div>
+                    </body>
+                    </html>";
+
+                // Load the HTML into the WebBrowser
+                webBrowser.DocumentText = html;
+                
+                // Set the WebBrowser background color directly
+                webBrowser.Document.BackColor = panelColor;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Extract video ID from URL
+        private string ExtractVideoId(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return null;
+
+            // Handle standard YouTube URLs
+            var standardMatch = System.Text.RegularExpressions.Regex.Match(url, @"(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})");
+            if (standardMatch.Success)
+            {
+                return standardMatch.Groups[1].Value;
+            }
+
+            // If it's just the ID (11 characters)
+            if (url.Length == 11 && System.Text.RegularExpressions.Regex.IsMatch(url, @"^[a-zA-Z0-9_-]{11}$"))
+            {
+                return url;
+            }
+
+            return null;
+        }
+
+        // Add this method to initialize the WebBrowser with the current theme
+        private void InitializeWebBrowserBackground()
+        {
+            Color panelColor = this.BackColor;
+            string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
+            
+            string html = $@"
+                <!DOCTYPE html>
+                <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
+                <head>
+                    <style>
+                        html, body {{
+                            margin: 0;
+                            padding: 0;
+                            background-color: {backgroundColor};
+                            overflow: hidden;
+                            width: 100%;
+                            height: 100%;
+                        }}
+                    </style>
+                </head>
+                <body>
+                    <!-- Empty body with background color -->
+                </body>
+                </html>";
+            
+            webBrowser.DocumentText = html;
         }
     }
 
