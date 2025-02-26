@@ -1,5 +1,5 @@
 name: media-viewer
-version: 1.0.0
+version: 1.0.1
 authors:
   - How to Rhino
 description: Image plugin for Rhino that allows you to view images directly within Rhino's interface used as a Rhino panel.
