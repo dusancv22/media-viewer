@@ -19,6 +19,7 @@ namespace MediaViewer
         
         private WebBrowser webBrowser;
         private Button closeButton;
+        private Button dragHandleButton;
         private Panel resizeHandle;
         private bool isResizing = false;
         private Point resizeStartPoint;
@@ -68,6 +69,28 @@ namespace MediaViewer
             closeButton.FlatAppearance.BorderSize = 0;
             closeButton.Click += (s, e) => this.Close();
             
+            // Create drag handle button for top left
+            dragHandleButton = new Button
+            {
+                Text = "≡", // Three horizontal lines (hamburger menu icon)
+                Size = new Size(24, 24),
+                Location = new Point(6, 6),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(80, 80, 80),
+                ForeColor = Color.White,
+                Cursor = Cursors.SizeAll,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left,
+                Visible = false // Initially hidden like other controls
+            };
+            dragHandleButton.FlatAppearance.BorderSize = 0;
+            dragHandleButton.MouseDown += (s, ev) => {
+                if (ev.Button == MouseButtons.Left)
+                {
+                    ReleaseCapture();
+                    SendMessage(this.Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
+                }
+            };
+            
             // Create resize handle
             resizeHandle = new Panel
             {
@@ -86,6 +109,7 @@ namespace MediaViewer
             
             // Add controls to form (on top of WebBrowser)
             this.Controls.Add(closeButton);
+            this.Controls.Add(dragHandleButton);
             this.Controls.Add(resizeHandle);
             
             // Setup form-wide mouse events for dragging
@@ -132,6 +156,7 @@ namespace MediaViewer
             // Bring controls to front once more
             closeButton.BringToFront();
             resizeHandle.BringToFront();
+            dragHandleButton.BringToFront();
         }
         
         private void UpdateControlVisibility(bool visible)
@@ -144,6 +169,7 @@ namespace MediaViewer
             
             closeButton.Visible = visible;
             resizeHandle.Visible = visible;
+            dragHandleButton.Visible = visible;
         }
         
         private void ResizeHandle_MouseDown(object sender, MouseEventArgs e)
@@ -194,6 +220,124 @@ namespace MediaViewer
                 }
             }
             base.Dispose(disposing);
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            
+            // Add event handlers for the WebBrowser control
+            webBrowser.MouseDown += WebBrowser_MouseDown;
+            
+            // Register for document completed event to add event handlers to the HTML document
+            webBrowser.DocumentCompleted += WebBrowser_DocumentCompleted;
+            
+            // Add a transparent overlay panel to help with dragging
+            Panel dragPanel = new Panel
+            {
+                Dock = DockStyle.None,
+                Location = new Point(0, 0),
+                Width = 400,
+                Height = 40,  // Only cover the top portion where YouTube controls typically are
+                BackColor = Color.Transparent,
+                Cursor = Cursors.SizeAll
+            };
+            
+            dragPanel.MouseDown += (s, ev) => 
+            {
+                if (ev.Button == MouseButtons.Left)
+                {
+                    ReleaseCapture();
+                    SendMessage(this.Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
+                }
+            };
+            
+            this.Controls.Add(dragPanel);
+            dragPanel.BringToFront();
+            
+            // Set a long timeout for the WebBrowser
+            webBrowser.ScriptErrorsSuppressed = true;
+            
+            // Bring all buttons to front
+            closeButton.BringToFront();
+            resizeHandle.BringToFront();
+            dragHandleButton.BringToFront();
+        }
+
+        private void WebBrowser_DocumentCompleted(object sender, WebBrowserDocumentCompletedEventArgs e)
+        {
+            try
+            {
+                // Try to modify the HTML document to improve dragging
+                if (webBrowser.Document != null && webBrowser.Document.Body != null)
+                {
+                    // Add a style to make unselectable items
+                    HtmlElement head = webBrowser.Document.GetElementsByTagName("head")[0];
+                    HtmlElement style = webBrowser.Document.CreateElement("style");
+                    style.InnerHtml = @"
+                        * { 
+                            -webkit-user-select: none;
+                            -moz-user-select: none;
+                            -ms-user-select: none;
+                            user-select: none;
+                        }
+                    ";
+                    head.AppendChild(style);
+                    
+                    // Add dragging capability to the body element
+                    webBrowser.Document.Body.MouseDown += (s, ev) => 
+                    {
+                        if (ev.MouseButtonsPressed == MouseButtons.Left)
+                        {
+                            ReleaseCapture();
+                            SendMessage(this.Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
+                        }
+                    };
+                }
+            }
+            catch (Exception)
+            {
+                // Silently fail - we'll rely on our fallback mechanisms
+            }
+        }
+
+        private void WebBrowser_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                Point cursorPos = PointToClient(Cursor.Position);
+                if (!closeButton.Bounds.Contains(cursorPos) && !resizeHandle.Bounds.Contains(cursorPos))
+                {
+                    ReleaseCapture();
+                    SendMessage(this.Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
+                }
+            }
+        }
+
+        // Also add this override for low-level dragging support
+        protected override void WndProc(ref Message m)
+        {
+            // Handle non-client area mouse clicks
+            const int WM_NCHITTEST = 0x84;
+            const int HTCAPTION = 2;
+            
+            if (m.Msg == WM_NCHITTEST)
+            {
+                // Get the cursor position in screen coordinates
+                Point cursorPos = PointToClient(Cursor.Position);
+                
+                // If the mouse is over the top 40 pixels of the form (except for buttons), 
+                // treat it as a caption area for dragging
+                if (cursorPos.Y < 40 && 
+                    !closeButton.Bounds.Contains(cursorPos) && 
+                    !resizeHandle.Bounds.Contains(cursorPos))
+                {
+                    m.Result = (IntPtr)HTCAPTION;
+                    return;
+                }
+            }
+            
+            base.WndProc(ref m);
         }
     }
 } 
