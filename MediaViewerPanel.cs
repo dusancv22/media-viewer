@@ -549,7 +549,7 @@ namespace MediaViewer
                 Color panelColor = this.BackColor;
                 string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
                 
-                // Simple HTML with embedded YouTube player maintaining 16:9 ratio
+                // Updated HTML for the main panel
                 string html = $@"
                     <!DOCTYPE html>
                     <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
@@ -562,8 +562,6 @@ namespace MediaViewer
                                 overflow: hidden;
                                 width: 100%;
                                 height: 100%;
-                            }}
-                            body {{
                                 display: flex;
                                 align-items: center;
                                 justify-content: center;
@@ -588,7 +586,7 @@ namespace MediaViewer
                     <body>
                         <div class='video-container'>
                             <iframe 
-                                src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3'
+                                src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&controls=1&disablekb=1'
                                 frameborder='0'
                                 allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
                                 allowfullscreen>
@@ -627,7 +625,7 @@ namespace MediaViewer
             return null;
         }
 
-        // Add this method to initialize the WebBrowser with the current theme
+        // Fix the InitializeWebBrowserBackground method by removing the iframe
         private void InitializeWebBrowserBackground()
         {
             Color panelColor = this.BackColor;
@@ -649,7 +647,7 @@ namespace MediaViewer
                     </style>
                 </head>
                 <body>
-                    <!-- Empty body with background color -->
+                    <!-- Empty body with themed background -->
                 </body>
                 </html>";
             
@@ -667,11 +665,10 @@ namespace MediaViewer
                     string videoId = ExtractVideoId(videoUrlTextBox.Text);
                     if (!string.IsNullOrEmpty(videoId))
                     {
-                        // Get the current theme color
                         Color panelColor = this.BackColor;
                         string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
                         
-                        // Simple HTML for PiP window
+                        // Updated HTML for PiP window
                         string html = $@"
                             <!DOCTYPE html>
                             <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
@@ -697,7 +694,7 @@ namespace MediaViewer
                             </head>
                             <body>
                                 <iframe 
-                                    src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3'
+                                    src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&controls=1&disablekb=1'
                                     frameborder='0'
                                     allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
                                     allowfullscreen>
