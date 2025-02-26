@@ -546,11 +546,10 @@ namespace MediaViewer
                     return;
                 }
 
-                // Get the current theme color
                 Color panelColor = this.BackColor;
                 string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
                 
-                // Create HTML with embedded YouTube player that maintains 16:9 ratio
+                // Simple HTML with embedded YouTube player maintaining 16:9 ratio
                 string html = $@"
                     <!DOCTYPE html>
                     <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
@@ -589,7 +588,7 @@ namespace MediaViewer
                     <body>
                         <div class='video-container'>
                             <iframe 
-                                src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&fs=0'
+                                src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3'
                                 frameborder='0'
                                 allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
                                 allowfullscreen>
@@ -672,7 +671,7 @@ namespace MediaViewer
                         Color panelColor = this.BackColor;
                         string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
                         
-                        // Create HTML for PiP window with better YouTube branding removal
+                        // Simple HTML for PiP window
                         string html = $@"
                             <!DOCTYPE html>
                             <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
@@ -686,37 +685,19 @@ namespace MediaViewer
                                         width: 100%;
                                         height: 100%;
                                     }}
-                                    body {{
-                                        display: flex;
-                                        align-items: center;
-                                        justify-content: center;
-                                    }}
                                     iframe {{
-                                        width: 100%;
-                                        height: 100%;
-                                        border: none;
-                                    }}
-                                    /* Hide YouTube title and other elements */
-                                    iframe {{
-                                        position: relative;
-                                        z-index: 1;
-                                    }}
-                                    /* This creates an overlay that blocks the top part of the video where the title is */
-                                    body::before {{
-                                        content: '';
                                         position: absolute;
                                         top: 0;
                                         left: 0;
-                                        right: 0;
-                                        height: 40px; /* Height of the YouTube title bar */
-                                        background-color: {backgroundColor};
-                                        z-index: 2;
+                                        width: 100%;
+                                        height: 100%;
+                                        border: none;
                                     }}
                                 </style>
                             </head>
                             <body>
                                 <iframe 
-                                    src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&fs=0&controls=1'
+                                    src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3'
                                     frameborder='0'
                                     allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
                                     allowfullscreen>
@@ -724,7 +705,7 @@ namespace MediaViewer
                             </body>
                             </html>";
                         
-                        var pipForm = new PictureInPictureForm(null, html);
+                        var pipForm = new VideoPictureInPictureForm(html);
                         pipForm.Show();
                     }
                 }
@@ -736,7 +717,7 @@ namespace MediaViewer
                 {
                     // Create a copy of the image to avoid disposal issues
                     Image imageCopy = new Bitmap(pictureBox.Image);
-                    var pipForm = new PictureInPictureForm(imageCopy, null, imagePaths, currentImageIndex);
+                    var pipForm = new ImagePictureInPictureForm(imageCopy, imagePaths, currentImageIndex);
                     pipForm.Show();
                 }
             }
