@@ -33,6 +33,7 @@ namespace MediaViewer
         private WebBrowser webBrowser;
         private TextBox videoUrlTextBox;
         private Label videoUrlLabel;
+        private Button pipButton;
 
         public MediaViewerPanel()
         {
@@ -145,12 +146,17 @@ namespace MediaViewer
             lightThemeButton.FlatAppearance.BorderColor = Color.Gray;
             lightThemeButton.Click += (s, e) => ChangeTheme(true);
 
+            // Add Picture-in-Picture button
+            pipButton = CreateThemedButton("PiP", true);
+            pipButton.Width = 40;
+            pipButton.Click += PipButton_Click;
+            
             // Add controls to form
             Controls.AddRange(new Control[] { pictureBox, webBrowser, bottomPanel, leftButton, rightButton });
             bottomPanel.Controls.AddRange(new Control[] { 
                 browseButton, browseFolderButton, toggleModeButton, 
                 videoUrlLabel, videoUrlTextBox, addVideoButton, 
-                darkThemeButton, lightThemeButton 
+                darkThemeButton, lightThemeButton, pipButton 
             });
 
             // Position buttons
@@ -182,6 +188,11 @@ namespace MediaViewer
             lightThemeButton.Left = bottomPanel.Width - lightThemeButton.Width - 5;
             darkThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Top;
             lightThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+            
+            // Position PiP button between toggle button and color swatches
+            pipButton.Top = browseButton.Top;
+            pipButton.Left = toggleModeButton.Right + 10;
+            pipButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             
             // Set initial size
             this.Size = new Size(800, 600);
@@ -372,7 +383,7 @@ namespace MediaViewer
             // Update button themes
             foreach (Control control in bottomPanel.Controls)
             {
-                if (control is Button button && button != darkThemeButton && button != lightThemeButton)
+                if (control is Button button && button != darkThemeButton && button != lightThemeButton && button != pipButton)
                 {
                     button.BackColor = backgroundColor;
                     button.ForeColor = isLight ? Color.Black : Color.White;
@@ -403,6 +414,11 @@ namespace MediaViewer
                     InitializeWebBrowserBackground();
                 }
             }
+
+            // Update PiP button
+            pipButton.BackColor = backgroundColor;
+            pipButton.ForeColor = isLight ? Color.Black : Color.White;
+            pipButton.FlatAppearance.BorderColor = Color.Gray;
         }
 
         // Toggle between image and video modes
@@ -485,7 +501,7 @@ namespace MediaViewer
             OnResize(EventArgs.Empty);
         }
 
-        // Handle resize events to ensure proper layout
+        // Update the OnResize method to ensure proper layout
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
@@ -494,10 +510,14 @@ namespace MediaViewer
             darkThemeButton.Left = bottomPanel.Width - darkThemeButton.Width - lightThemeButton.Width - 10;
             lightThemeButton.Left = bottomPanel.Width - lightThemeButton.Width - 5;
             
+            // Position PiP button to the left of the color swatches
+            pipButton.Left = darkThemeButton.Left - pipButton.Width - 10;
+            
             // Adjust URL textbox width based on available space
             if (isVideoMode)
             {
-                int maxWidth = darkThemeButton.Left - videoUrlLabel.Left - videoUrlLabel.Width - addVideoButton.Width - 30;
+                // Calculate maximum width for textbox to prevent overlap with PiP button
+                int maxWidth = pipButton.Left - videoUrlLabel.Right - addVideoButton.Width - 20;
                 if (maxWidth > 50) // Ensure we have at least some minimum width
                 {
                     videoUrlTextBox.Width = maxWidth;
@@ -526,11 +546,11 @@ namespace MediaViewer
                     return;
                 }
 
-                // Get the exact same background color as the panel
+                // Get the current theme color
                 Color panelColor = this.BackColor;
                 string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
                 
-                // Improved HTML with embedded YouTube player
+                // Create HTML with embedded YouTube player that maintains 16:9 ratio
                 string html = $@"
                     <!DOCTYPE html>
                     <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
@@ -552,18 +572,9 @@ namespace MediaViewer
                             .video-container {{
                                 position: relative;
                                 width: 100%;
-                                height: 100%;
-                                background-color: {backgroundColor};
-                                display: flex;
-                                align-items: center;
-                                justify-content: center;
-                            }}
-                            .aspect-ratio-container {{
-                                width: 100%;
                                 height: 0;
-                                padding-bottom: 56.25%;
-                                position: relative;
-                                background-color: {backgroundColor};
+                                padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+                                max-width: 1200px;
                             }}
                             iframe {{
                                 position: absolute;
@@ -577,23 +588,18 @@ namespace MediaViewer
                     </head>
                     <body>
                         <div class='video-container'>
-                            <div class='aspect-ratio-container'>
-                                <iframe 
-                                    src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0'
-                                    frameborder='0'
-                                    allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
-                                    allowfullscreen>
-                                </iframe>
-                            </div>
+                            <iframe 
+                                src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&fs=0'
+                                frameborder='0'
+                                allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
+                                allowfullscreen>
+                            </iframe>
                         </div>
                     </body>
                     </html>";
 
                 // Load the HTML into the WebBrowser
                 webBrowser.DocumentText = html;
-                
-                // Set the WebBrowser background color directly
-                webBrowser.Document.BackColor = panelColor;
             }
             catch (Exception ex)
             {
@@ -649,6 +655,91 @@ namespace MediaViewer
                 </html>";
             
             webBrowser.DocumentText = html;
+        }
+
+        // Handle PiP button click
+        private void PipButton_Click(object sender, EventArgs e)
+        {
+            if (isVideoMode)
+            {
+                // For video mode, get the current HTML
+                if (!string.IsNullOrEmpty(videoUrlTextBox.Text))
+                {
+                    string videoId = ExtractVideoId(videoUrlTextBox.Text);
+                    if (!string.IsNullOrEmpty(videoId))
+                    {
+                        // Get the current theme color
+                        Color panelColor = this.BackColor;
+                        string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
+                        
+                        // Create HTML for PiP window with better YouTube branding removal
+                        string html = $@"
+                            <!DOCTYPE html>
+                            <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
+                            <head>
+                                <style>
+                                    html, body {{
+                                        margin: 0;
+                                        padding: 0;
+                                        background-color: {backgroundColor};
+                                        overflow: hidden;
+                                        width: 100%;
+                                        height: 100%;
+                                    }}
+                                    body {{
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                    }}
+                                    iframe {{
+                                        width: 100%;
+                                        height: 100%;
+                                        border: none;
+                                    }}
+                                    /* Hide YouTube title and other elements */
+                                    iframe {{
+                                        position: relative;
+                                        z-index: 1;
+                                    }}
+                                    /* This creates an overlay that blocks the top part of the video where the title is */
+                                    body::before {{
+                                        content: '';
+                                        position: absolute;
+                                        top: 0;
+                                        left: 0;
+                                        right: 0;
+                                        height: 40px; /* Height of the YouTube title bar */
+                                        background-color: {backgroundColor};
+                                        z-index: 2;
+                                    }}
+                                </style>
+                            </head>
+                            <body>
+                                <iframe 
+                                    src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&fs=0&controls=1'
+                                    frameborder='0'
+                                    allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
+                                    allowfullscreen>
+                                </iframe>
+                            </body>
+                            </html>";
+                        
+                        var pipForm = new PictureInPictureForm(null, html);
+                        pipForm.Show();
+                    }
+                }
+            }
+            else
+            {
+                // For image mode, get the current image
+                if (pictureBox.Image != null && imagePaths.Count > 0)
+                {
+                    // Create a copy of the image to avoid disposal issues
+                    Image imageCopy = new Bitmap(pictureBox.Image);
+                    var pipForm = new PictureInPictureForm(imageCopy, null, imagePaths, currentImageIndex);
+                    pipForm.Show();
+                }
+            }
         }
     }
 
