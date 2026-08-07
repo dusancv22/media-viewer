@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Rhino;
 using System.IO;
+using MediaViewer.Core;
 
 namespace MediaViewer
 {
@@ -473,29 +474,17 @@ namespace MediaViewer
         
         private void LoadImageFromPath(string path)
         {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path))
-            {
-                throw new Exception($"Image file not found: {path}");
-            }
-            
+            Bitmap replacement = null;
+
             try
             {
-                // Dispose of any existing images
-                if (pictureBox?.Image != null)
-                {
-                    pictureBox.Image.Dispose();
-                    pictureBox.Image = null;
-                }
-                
-                if (originalImage != null)
-                {
-                    originalImage.Dispose();
-                    originalImage = null;
-                }
-                
-                // Load image directly from file
-                originalImage = Image.FromFile(path);
-                pictureBox.Image = originalImage;
+                replacement = ImageLoader.LoadUnlocked(path);
+                Image previousImage = originalImage;
+
+                pictureBox.Image = replacement;
+                originalImage = replacement;
+                replacement = null;
+                previousImage?.Dispose();
                 
                 // Reset zoom and pan
                 if (zoomTrackBar != null)
@@ -510,6 +499,7 @@ namespace MediaViewer
             }
             catch (Exception ex)
             {
+                replacement?.Dispose();
                 throw new Exception($"Failed to load image from {path}: {ex.Message}", ex);
             }
         }
@@ -521,12 +511,11 @@ namespace MediaViewer
             int newIndex = currentImageIndex + direction;
             if (newIndex >= 0 && newIndex < imagePaths.Count)
             {
-                currentImageIndex = newIndex;
-                
                 try
                 {
                     // Load the new image from file
-                    LoadImageFromPath(imagePaths[currentImageIndex]);
+                    LoadImageFromPath(imagePaths[newIndex]);
+                    currentImageIndex = newIndex;
                     
                     // Update buttons
                     UpdateControlVisibility(true);
@@ -655,49 +644,30 @@ namespace MediaViewer
         {
             if (disposing)
             {
-                try
+                if (controlVisibilityTimer != null)
                 {
-                    // Clean up resources
-                    if (controlVisibilityTimer != null)
-                    {
-                        controlVisibilityTimer.Stop();
-                        controlVisibilityTimer.Dispose();
-                        controlVisibilityTimer = null;
-                    }
-                    
-                    if (rhinoActiveCheckTimer != null)
-                    {
-                        rhinoActiveCheckTimer.Stop();
-                        rhinoActiveCheckTimer.Dispose();
-                        rhinoActiveCheckTimer = null;
-                    }
-                    
-                    if (pictureBox != null && pictureBox.Image != null)
-                    {
-                        pictureBox.Image.Dispose();
-                        pictureBox.Image = null;
-                    }
-                    
-                    if (originalImage != null)
-                    {
-                        originalImage.Dispose();
-                        originalImage = null;
-                    }
+                    controlVisibilityTimer.Stop();
+                    controlVisibilityTimer.Dispose();
+                    controlVisibilityTimer = null;
                 }
-                catch (Exception ex)
+
+                if (rhinoActiveCheckTimer != null)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error in Dispose: {ex.Message}");
+                    rhinoActiveCheckTimer.Stop();
+                    rhinoActiveCheckTimer.Dispose();
+                    rhinoActiveCheckTimer = null;
                 }
+
+                if (pictureBox != null)
+                {
+                    pictureBox.Image = null;
+                }
+
+                originalImage?.Dispose();
+                originalImage = null;
             }
-            
-            try
-            {
-                base.Dispose(disposing);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error in base.Dispose: {ex.Message}");
-            }
+
+            base.Dispose(disposing);
         }
     }
     
@@ -707,4 +677,4 @@ namespace MediaViewer
         [DllImport("user32.dll")]
         public static extern IntPtr GetForegroundWindow();
     }
-} 
+}

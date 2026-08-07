@@ -11,7 +11,7 @@ Known areas under active improvement include image ownership, zoom behavior, You
 ## Features in the Development Baseline
 
 - Select one or more image files.
-- Load supported images from a folder.
+- Load JPG, JPEG, PNG, and BMP images from a folder.
 - Navigate between selected images.
 - Light and dark viewer themes.
 - Image zoom and pan controls.

@@ -539,21 +539,21 @@ namespace MediaViewer
         {
             if (imageCatalog.TryGetPath(index, out string imagePath))
             {
+                Bitmap replacement = null;
+
                 try
                 {
-                    if (pictureBox.Image != null)
-                    {
-                        pictureBox.Image.Dispose();
-                    }
-                    
-                    pictureBox.Image = Image.FromFile(imagePath);
+                    replacement = ImageLoader.LoadUnlocked(imagePath);
+                    Image previousImage = pictureBox.Image;
+
+                    pictureBox.Image = replacement;
+                    replacement = null;
                     imageCatalog.TryCommitIndex(index);
-                    
-                    // Reset zoom when loading a new image
-                    pictureBox.ResetZoom();
+                    previousImage?.Dispose();
                 }
                 catch (Exception ex)
                 {
+                    replacement?.Dispose();
                     MessageBox.Show($"Error loading image: {ex.Message}", "Error", 
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
@@ -564,7 +564,7 @@ namespace MediaViewer
         {
             using (System.Windows.Forms.OpenFileDialog openFileDialog = new System.Windows.Forms.OpenFileDialog())
             {
-                openFileDialog.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.gif;*.bmp|All files (*.*)|*.*";
+                openFileDialog.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp";
                 openFileDialog.FilterIndex = 1;
                 openFileDialog.Multiselect = true;
 
@@ -582,7 +582,7 @@ namespace MediaViewer
             {
                 if (folderDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                 {
-                    string[] supportedExtensions = { "*.jpg", "*.jpeg", "*.png", "*.gif", "*.bmp" };
+                    string[] supportedExtensions = { "*.jpg", "*.jpeg", "*.png", "*.bmp" };
                     imageCatalog.ReplacePaths(
                         supportedExtensions.SelectMany(
                             extension => Directory.GetFiles(folderDialog.SelectedPath, extension)));
@@ -620,9 +620,11 @@ namespace MediaViewer
         {
             if (disposing)
             {
-                if (pictureBox?.Image != null)
+                if (pictureBox != null)
                 {
-                    pictureBox.Image.Dispose();
+                    Image image = pictureBox.Image;
+                    pictureBox.Image = null;
+                    image?.Dispose();
                 }
             }
             base.Dispose(disposing);

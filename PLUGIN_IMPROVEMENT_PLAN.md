@@ -31,7 +31,7 @@ As of August 7, 2026:
 |---|---|---|---|
 | Phase 0: Preserve and document the baseline | Complete | 2026-08-07 | Baseline committed on `codex/media-viewer-improvements`; release builds and Rhino compatibility scan pass |
 | Phase 1: Test foundation and pure logic extraction | Complete | 2026-08-07 | Added tests and shared YouTube parser, image catalog, and viewport calculations |
-| Phase 2: Correct image loading and ownership | Not started |  |  |
+| Phase 2: Correct image loading and ownership | Complete | 2026-08-07 | Added transactional unlocked bitmap loading, EXIF orientation, and single-owner disposal |
 | Phase 3: Replace both zoom implementations | Not started |  |  |
 | Phase 4: Modernize YouTube playback | Not started |  |  |
 | Phase 5: Correct PiP and Rhino window integration | Not started |  |  |
@@ -385,3 +385,4 @@ Record decisions here as implementation proceeds.
 |---|---|---|---|
 | 2026-08-07 | Begin with a written stabilization and modernization plan | The local upgrade is substantial but uncommitted and contains intertwined correctness, UI, and release concerns | Work will proceed in isolated, verifiable phases |
 | 2026-08-07 | Keep pure logic in the main plugin source tree and link it into the test project | Avoid adding another runtime assembly to the Rhino/Yak package while still testing the exact production source | `Core/` is compiled into the plugin and linked into `MediaViewer.Core.Tests` |
+| 2026-08-07 | Stop advertising GIF support | The current rendering model cannot preserve animation without retaining additional stream state | File selection is limited to JPG, JPEG, PNG, and BMP until animation is deliberately implemented |
