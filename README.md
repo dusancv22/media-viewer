@@ -6,9 +6,9 @@ The panel is application-wide: changing Rhino documents keeps the same viewer se
 
 ## Current Status
 
-The implementation has completed its stabilization, UI, runtime, and packaging phases. Automated release checks and the documented interactive Rhino smoke-test pass remain before publication. The complete roadmap is maintained in [PLUGIN_IMPROVEMENT_PLAN.md](PLUGIN_IMPROVEMENT_PLAN.md).
+The implementation has completed its stabilization, UI, runtime, packaging, and automation phases. The documented interactive Rhino smoke-test pass remains before publication. The complete roadmap is maintained in [PLUGIN_IMPROVEMENT_PLAN.md](PLUGIN_IMPROVEMENT_PLAN.md).
 
-## Features in the Development Baseline
+## Features
 
 - Select one or more image files.
 - Load JPG, JPEG, PNG, and BMP images from a folder.
@@ -58,6 +58,12 @@ Run the automated test suite:
 dotnet test tests\MediaViewer.Core.Tests\MediaViewer.Core.Tests.csproj --configuration Release
 ```
 
+Run the complete local verification pipeline (restore, warning-as-error build, tests, formatting, metadata, Rhino compatibility scanning, and Yak packaging):
+
+```powershell
+& .\scripts\verify.ps1 -RequireRhinoTools
+```
+
 The current project produces Rhino plugin assemblies under:
 
 - `bin/Debug/net48/`
@@ -99,6 +105,12 @@ Build, stage, validate, and checksum the multi-target Windows package:
 The script uses Rhino 8's bundled Yak executable by default and writes generated files under `artifacts/`. The package contains `net48/` and `net8.0/` plug-in layouts, a local Package Manager icon, the license, and this README. Pass `-SkipBuild` to package already-verified release outputs or `-YakPath` for a non-default Rhino installation.
 
 Because the project references RhinoCommon 8.32, Yak correctly tags the package for Rhino 8.32 or later on Windows.
+
+## Release Process
+
+GitHub Actions repeats the warning-as-error build, all tests, formatting checks, and Yak construction on every push and pull request. It retains the `.yak` package and SHA-256 file as a workflow artifact but never publishes automatically.
+
+Before publishing, complete [the release checklist](docs/RELEASE_CHECKLIST.md) and record both runtime results in [the Rhino smoke-test matrix](docs/RHINO_SMOKE_TESTS.md). These interactive tests cover behavior that CI cannot exercise inside the Rhino desktop host.
 
 ## Development Workflow
 

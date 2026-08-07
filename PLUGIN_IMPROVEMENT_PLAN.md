@@ -39,7 +39,7 @@ As of August 7, 2026:
 | Phase 7: Responsive and native-looking UI | Complete | 2026-08-07 | Added DPI-aware responsive layouts, Rhino theme integration, accessible labels/tooltips, context status, and keyboard actions |
 | Phase 8: Framework and dependency modernization | Complete | 2026-08-07 | Moved to net8/net48, aligned stable RhinoCommon/WebView2 packages, enabled nullable analysis, and removed all release-build warnings |
 | Phase 9: Packaging and metadata repair | Complete | 2026-08-07 | Repaired Yak metadata, consolidated icons, centralized version metadata, and added validated multi-target packaging with SHA-256 output |
-| Phase 10: Automation and release readiness | Not started |  |  |
+| Phase 10: Automation and release readiness | Automated work complete; manual validation pending | 2026-08-07 | Added CI, unified local verification, reproducible checksummed artifacts, release/rollback policy, and a two-runtime Rhino smoke-test matrix |
 
 ## Guiding Principles
 
@@ -400,3 +400,4 @@ Record decisions here as implementation proceeds.
 | 2026-08-07 | Use the project version as the single release version source | SDK-generated assembly attributes and Yak's `$version` expansion remove two manually synchronized copies | Changing `<Version>` updates assembly and package metadata; automated tests and archive validation guard the pipeline |
 | 2026-08-07 | Replace the generic hammer artwork with one Media Viewer icon source | Package Manager requires a bundled PNG/JPEG and the old three ICO files were duplicated and unrelated to the feature | A transparent 64-pixel PNG ships with Yak and one multi-size ICO serves Rhino's plugin and panel metadata |
 | 2026-08-07 | Let Yak infer the Rhino 8.32 Windows distribution | The stable RhinoCommon reference is 8.32 and a lower compatibility claim would not be verified by the referenced SDK | Packages are tagged `rh8_32-win`; broader Rhino 8 support requires a deliberate lower-SDK compatibility release |
+| 2026-08-07 | Build release candidates in CI but require human approval to publish | Compilation and packaging are deterministic, while Rhino UI behavior and public package publication require desktop validation and credentials | Every push produces a verified checksummed Yak artifact; the release checklist gates tagging and `yak push` on recorded smoke tests |

@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-package:
+    runs-on: windows-2022
+    timeout-minutes: 20
+
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NUGET_XMLDOC_MODE: skip
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore MediaViewer.sln
+
+      - name: Build, test, and verify formatting
+        shell: pwsh
+        run: .\scripts\verify.ps1 -SkipRestore -SkipPackage
+
+      - name: Download standalone Yak
+        shell: pwsh
+        run: |
+          $yakPath = Join-Path $env:RUNNER_TEMP "yak.exe"
+          Invoke-WebRequest `
+            -Uri "https://files.mcneel.com/yak/tools/0.13.0/yak.exe" `
+            -OutFile $yakPath
+          $expected = "EAE398B014FAF6A62B35532B0A6B99E00FDF25CE53360335ADB4B79B8991BB65"
+          $actual = (Get-FileHash $yakPath -Algorithm SHA256).Hash
+          if ($actual -ne $expected) {
+            throw "Unexpected Yak checksum: $actual"
+          }
+
+      - name: Build and validate Yak package
+        shell: pwsh
+        run: >-
+          .\scripts\build-package.ps1 -SkipBuild
+          -YakPath "$env:RUNNER_TEMP\yak.exe"
+
+      - name: Upload release candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: mediaviewer-yak
+          path: |
+            artifacts/packages/*.yak
+            artifacts/packages/*.sha256
+          if-no-files-found: error
+          retention-days: 14

@@ -27,6 +27,8 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Nullable reference analysis across production and test code.
 - A repeatable multi-target Yak packaging script with archive validation and SHA-256 output.
 - A purpose-specific Media Viewer icon for Rhino and Package Manager.
+- GitHub Actions verification for warning-free builds, tests, formatting, and reproducible Yak construction.
+- A unified local verification script plus release, rollback, and Rhino smoke-test checklists.
 
 #### Changed
 
@@ -55,6 +57,7 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - RhinoCommon moved to stable `8.32.26160.13001` and WebView2 to stable `1.0.4078.44`.
 - Project metadata is now the single version source for generated assembly attributes and Yak's `$version` expansion.
 - Yak metadata now describes both image and YouTube functionality and uses a bundled icon.
+- New compiler warnings fail verification; NuGet feed availability warnings remain visible but do not mask compiler diagnostics.
 
 #### Fixed
 
@@ -79,7 +82,6 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - WebView2 playback still requires interactive smoke testing inside Rhino.
 - Rhino-owned PiP behavior still requires interactive testing with dialogs, floating panels, and multiple monitors.
 - High-DPI and narrow-panel behavior still requires interactive Rhino smoke testing.
-- There is no CI workflow yet.
 
 See [PLUGIN_IMPROVEMENT_PLAN.md](PLUGIN_IMPROVEMENT_PLAN.md) for the implementation roadmap and release criteria.
 

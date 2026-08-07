@@ -92,6 +92,10 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot "icon.png") -Destination $stag
 Copy-Item -LiteralPath (Join-Path $repositoryRoot "LICENSE") -Destination $stagingRoot
 Copy-Item -LiteralPath (Join-Path $repositoryRoot "README.md") -Destination $stagingRoot
 
+if (-not [System.IO.Path]::IsPathRooted($YakPath)) {
+    $YakPath = [System.IO.Path]::GetFullPath((Join-Path $repositoryRoot $YakPath))
+}
+
 if (-not (Test-Path -LiteralPath $YakPath -PathType Leaf)) {
     throw "Yak was not found at '$YakPath'. Install Rhino 8 or pass -YakPath."
 }
