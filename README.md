@@ -46,6 +46,12 @@ Create a release build:
 dotnet build MediaViewer.csproj --configuration Release
 ```
 
+Run the automated test suite:
+
+```powershell
+dotnet test tests\MediaViewer.Core.Tests\MediaViewer.Core.Tests.csproj --configuration Release
+```
+
 The current project produces Rhino plugin assemblies under:
 
 - `bin/Debug/net48/`

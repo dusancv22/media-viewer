@@ -25,6 +25,22 @@ As of August 7, 2026:
 - Yak package generation currently fails while deserializing `manifest.yml`.
 - Interactive behavior has not yet been smoke-tested in Rhino during this review.
 
+## Progress
+
+| Phase | Status | Completed | Notes |
+|---|---|---|---|
+| Phase 0: Preserve and document the baseline | Complete | 2026-08-07 | Baseline committed on `codex/media-viewer-improvements`; release builds and Rhino compatibility scan pass |
+| Phase 1: Test foundation and pure logic extraction | Complete | 2026-08-07 | Added tests and shared YouTube parser, image catalog, and viewport calculations |
+| Phase 2: Correct image loading and ownership | Not started |  |  |
+| Phase 3: Replace both zoom implementations | Not started |  |  |
+| Phase 4: Modernize YouTube playback | Not started |  |  |
+| Phase 5: Correct PiP and Rhino window integration | Not started |  |  |
+| Phase 6: Clarify Rhino panel lifecycle | Not started |  |  |
+| Phase 7: Responsive and native-looking UI | Not started |  |  |
+| Phase 8: Framework and dependency modernization | Not started |  |  |
+| Phase 9: Packaging and metadata repair | Not started |  |  |
+| Phase 10: Automation and release readiness | Not started |  |  |
+
 ## Guiding Principles
 
 1. Preserve existing work before refactoring it.
@@ -368,4 +384,4 @@ Record decisions here as implementation proceeds.
 | Date | Decision | Reason | Impact |
 |---|---|---|---|
 | 2026-08-07 | Begin with a written stabilization and modernization plan | The local upgrade is substantial but uncommitted and contains intertwined correctness, UI, and release concerns | Work will proceed in isolated, verifiable phases |
-
+| 2026-08-07 | Keep pure logic in the main plugin source tree and link it into the test project | Avoid adding another runtime assembly to the Rhino/Yak package while still testing the exact production source | `Core/` is compiled into the plugin and linked into `MediaViewer.Core.Tests` |

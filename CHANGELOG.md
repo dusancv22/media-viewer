@@ -17,6 +17,14 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Additional image and video PiP validation and error reporting.
 - Rhino-aware PiP z-order behavior.
 - Updated plugin descriptions covering images and YouTube videos.
+- Automated tests for YouTube parsing, image catalog behavior, viewport transforms, and version consistency.
+- Shared UI-independent components for YouTube parsing, natural image ordering, navigation, and viewport calculations.
+
+#### Changed
+
+- Expanded YouTube URL support to include shorts, embed, live, mobile, privacy-enhanced, and reordered-query URLs.
+- Image folders and multi-file selections now use deterministic natural filename ordering.
+- Removed the unused legacy video URL dialog.
 
 #### Known issues
 

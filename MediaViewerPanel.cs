@@ -7,8 +7,8 @@ using Rhino.UI;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Drawing.Drawing2D;
+using MediaViewer.Core;
 
 namespace MediaViewer
 {
@@ -22,8 +22,7 @@ namespace MediaViewer
         private System.Windows.Forms.Button browseFolderButton;
         private System.Windows.Forms.Button leftButton;
         private System.Windows.Forms.Button rightButton;
-        private List<string> imagePaths = new List<string>();
-        private int currentImageIndex = -1;
+        private readonly ImageCatalog imageCatalog = new ImageCatalog();
         private Panel bottomPanel;
         private bool isHovering = false;
         private Button darkThemeButton;
@@ -524,10 +523,10 @@ namespace MediaViewer
 
         private void UpdateArrowsVisibility(bool isHovering)
         {
-            if (isHovering && imagePaths.Any())
+            if (isHovering && imageCatalog.Count > 0)
             {
-                leftButton.Visible = currentImageIndex > 0;
-                rightButton.Visible = currentImageIndex < imagePaths.Count - 1;
+                leftButton.Visible = imageCatalog.CurrentIndex > 0;
+                rightButton.Visible = imageCatalog.CurrentIndex < imageCatalog.Count - 1;
             }
             else
             {
@@ -538,7 +537,7 @@ namespace MediaViewer
 
         private void LoadImage(int index)
         {
-            if (index >= 0 && index < imagePaths.Count)
+            if (imageCatalog.TryGetPath(index, out string imagePath))
             {
                 try
                 {
@@ -547,8 +546,8 @@ namespace MediaViewer
                         pictureBox.Image.Dispose();
                     }
                     
-                    pictureBox.Image = Image.FromFile(imagePaths[index]);
-                    currentImageIndex = index;
+                    pictureBox.Image = Image.FromFile(imagePath);
+                    imageCatalog.TryCommitIndex(index);
                     
                     // Reset zoom when loading a new image
                     pictureBox.ResetZoom();
@@ -571,7 +570,7 @@ namespace MediaViewer
 
                 if (openFileDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                 {
-                    imagePaths = openFileDialog.FileNames.ToList();
+                    imageCatalog.ReplacePaths(openFileDialog.FileNames);
                     LoadImage(0);
                 }
             }
@@ -584,11 +583,11 @@ namespace MediaViewer
                 if (folderDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                 {
                     string[] supportedExtensions = { "*.jpg", "*.jpeg", "*.png", "*.gif", "*.bmp" };
-                    imagePaths = supportedExtensions
-                        .SelectMany(ext => Directory.GetFiles(folderDialog.SelectedPath, ext))
-                        .ToList();
-                    
-                    if (imagePaths.Any())
+                    imageCatalog.ReplacePaths(
+                        supportedExtensions.SelectMany(
+                            extension => Directory.GetFiles(folderDialog.SelectedPath, extension)));
+
+                    if (imageCatalog.Count > 0)
                     {
                         LoadImage(0);
                     }
@@ -603,17 +602,17 @@ namespace MediaViewer
 
         private void PrevButton_Click(object sender, EventArgs e)
         {
-            if (currentImageIndex > 0)
+            if (imageCatalog.TryGetAdjacentIndex(-1, out int previousIndex))
             {
-                LoadImage(currentImageIndex - 1);
+                LoadImage(previousIndex);
             }
         }
 
         private void NextButton_Click(object sender, EventArgs e)
         {
-            if (currentImageIndex < imagePaths.Count - 1)
+            if (imageCatalog.TryGetAdjacentIndex(1, out int nextIndex))
             {
-                LoadImage(currentImageIndex + 1);
+                LoadImage(nextIndex);
             }
         }
 
@@ -754,8 +753,8 @@ namespace MediaViewer
             }
             
             // Update navigation buttons
-            leftButton.Visible = !isVideoMode && currentImageIndex > 0;
-            rightButton.Visible = !isVideoMode && currentImageIndex < imagePaths.Count - 1;
+            leftButton.Visible = !isVideoMode && imageCatalog.CurrentIndex > 0;
+            rightButton.Visible = !isVideoMode && imageCatalog.CurrentIndex < imageCatalog.Count - 1;
             
             // Update toggle button text
             toggleModeButton.Text = isVideoMode ? "Switch to Images" : "Switch to Video";
@@ -808,8 +807,7 @@ namespace MediaViewer
 
             try
             {
-                string videoId = ExtractVideoId(videoUrlTextBox.Text);
-                if (string.IsNullOrEmpty(videoId))
+                if (!YouTubeVideoIdParser.TryParse(videoUrlTextBox.Text, out string videoId))
                 {
                     MessageBox.Show("Invalid YouTube URL", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
@@ -873,27 +871,6 @@ namespace MediaViewer
             }
         }
 
-        // Extract video ID from URL
-        private string ExtractVideoId(string url)
-        {
-            if (string.IsNullOrEmpty(url)) return null;
-
-            // Handle standard YouTube URLs
-            var standardMatch = System.Text.RegularExpressions.Regex.Match(url, @"(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})");
-            if (standardMatch.Success)
-            {
-                return standardMatch.Groups[1].Value;
-            }
-
-            // If it's just the ID (11 characters)
-            if (url.Length == 11 && System.Text.RegularExpressions.Regex.IsMatch(url, @"^[a-zA-Z0-9_-]{11}$"))
-            {
-                return url;
-            }
-
-            return null;
-        }
-
         // Fix the InitializeWebBrowserBackground method by removing the iframe
         private void InitializeWebBrowserBackground()
         {
@@ -938,8 +915,7 @@ namespace MediaViewer
                         return;
                     }
                     
-                    string videoId = ExtractVideoId(videoUrlTextBox.Text);
-                    if (string.IsNullOrEmpty(videoId))
+                    if (!YouTubeVideoIdParser.TryParse(videoUrlTextBox.Text, out string videoId))
                     {
                         MessageBox.Show("Could not extract a valid YouTube video ID from the URL.", 
                             "Invalid URL", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -1012,7 +988,9 @@ namespace MediaViewer
                         return;
                     }
                     
-                    if (imagePaths == null || imagePaths.Count == 0 || currentImageIndex < 0 || currentImageIndex >= imagePaths.Count)
+                    if (imageCatalog.Count == 0 ||
+                        imageCatalog.CurrentIndex < 0 ||
+                        imageCatalog.CurrentIndex >= imageCatalog.Count)
                     {
                         MessageBox.Show("Invalid image selection or missing image paths.", 
                             "Image Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -1020,7 +998,7 @@ namespace MediaViewer
                     }
                     
                     // Verify current image path exists
-                    string currentPath = imagePaths[currentImageIndex];
+                    string currentPath = imageCatalog.CurrentPath;
                     if (string.IsNullOrEmpty(currentPath) || !System.IO.File.Exists(currentPath))
                     {
                         MessageBox.Show($"The image file no longer exists: {currentPath}", 
@@ -1032,8 +1010,8 @@ namespace MediaViewer
                     try
                     {
                         // Make a copy of the paths list to avoid reference issues
-                        List<string> pathsCopy = new List<string>(imagePaths);
-                        var pipForm = new ImagePictureInPictureForm(pathsCopy, currentImageIndex);
+                        List<string> pathsCopy = new List<string>(imageCatalog.Paths);
+                        var pipForm = new ImagePictureInPictureForm(pathsCopy, imageCatalog.CurrentIndex);
                         if (pipForm != null)
                         {
                             pipForm.Show();
@@ -1096,4 +1074,4 @@ namespace MediaViewer
             }
         }
     }
-} 
+}

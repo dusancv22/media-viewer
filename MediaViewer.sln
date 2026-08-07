@@ -5,6 +5,8 @@ VisualStudioVersion = 17.12.35527.113 d17.12
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaViewer", "MediaViewer.csproj", "{30C14536-0E38-4FCB-8699-B27119479EDF}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaViewer.Core.Tests", "tests\MediaViewer.Core.Tests\MediaViewer.Core.Tests.csproj", "{9B7BEF38-EF02-4436-B8E0-3D60F874FD68}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{30C14536-0E38-4FCB-8699-B27119479EDF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{30C14536-0E38-4FCB-8699-B27119479EDF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{30C14536-0E38-4FCB-8699-B27119479EDF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9B7BEF38-EF02-4436-B8E0-3D60F874FD68}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9B7BEF38-EF02-4436-B8E0-3D60F874FD68}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9B7BEF38-EF02-4436-B8E0-3D60F874FD68}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9B7BEF38-EF02-4436-B8E0-3D60F874FD68}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
