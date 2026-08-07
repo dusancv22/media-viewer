@@ -630,24 +630,22 @@ namespace MediaViewer
     }
 
     /// <summary>
-    /// This represents the actual panel that will be saved in Rhino.
+    /// Hosts the application-wide Media Viewer panel created and owned by Rhino.
     /// </summary>
-    [System.Runtime.InteropServices.Guid("FC647413-3ED6-42DC-B089-0DA35AEE59DE")]
+    [System.Runtime.InteropServices.Guid("D07FB512-DCD3-4D06-B0AB-8CB5648709F1")]
     public class MediaViewerPanelHost : System.Windows.Forms.UserControl
     {
-        private static MediaViewerPanelHost instance;
-        public static MediaViewerPanelHost Instance => instance ?? (instance = new MediaViewerPanelHost(0));
+        public static Guid PanelId => typeof(MediaViewerPanelHost).GUID;
 
-        private MediaViewerPanel panelUserControl;
+        private readonly MediaViewerPanel panelUserControl;
 
-        public MediaViewerPanelHost(uint documentSerialNumber)
+        public MediaViewerPanelHost()
         {
-            // Create the user control
-            panelUserControl = new MediaViewerPanel();
-            
-            // Add it directly to this control
+            panelUserControl = new MediaViewerPanel
+            {
+                Dock = DockStyle.Fill
+            };
             Controls.Add(panelUserControl);
-            panelUserControl.Dock = DockStyle.Fill;
         }
 
         /// <summary>
@@ -655,15 +653,13 @@ namespace MediaViewer
         /// </summary>
         public static void TogglePanel()
         {
-            var panelId = new Guid("FC647413-3ED6-42DC-B089-0DA35AEE59DE");
-
-            if (Rhino.UI.Panels.IsPanelVisible(panelId))
+            if (Rhino.UI.Panels.IsPanelVisible(PanelId))
             {
-                Rhino.UI.Panels.ClosePanel(panelId);
+                Rhino.UI.Panels.ClosePanel(PanelId);
             }
             else
             {
-                Rhino.UI.Panels.OpenPanel(panelId);
+                Rhino.UI.Panels.OpenPanel(PanelId);
             }
         }
     }

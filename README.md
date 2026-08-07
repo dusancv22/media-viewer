@@ -2,6 +2,8 @@
 
 Media Viewer is a Windows Rhino plugin that provides a dockable panel for viewing local images and embedded YouTube videos. It also includes image and video picture-in-picture windows.
 
+The panel is application-wide: changing Rhino documents keeps the same viewer session rather than creating per-document copies.
+
 ## Current Status
 
 The repository is undergoing a stabilization and modernization pass. The current implementation is a functional development baseline, not a production-ready release.

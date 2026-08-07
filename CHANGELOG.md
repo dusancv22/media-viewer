@@ -22,6 +22,7 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - A shared WebView2-based YouTube player with visible loading, runtime, network, and playback-error states.
 - Automated coverage for secure YouTube embed-page generation.
 - Shared picture-in-picture window behavior and automated monitor-bounds calculations.
+- Automated metadata checks for stable, distinct plugin/panel IDs and the intended system-wide panel registration.
 
 #### Changed
 
@@ -41,6 +42,7 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Image PiP now follows each source image's aspect ratio instead of forcing 16:9.
 - PiP movement, aspect-preserving resize, close behavior, overlay visibility, and display recovery now share one base implementation.
 - Image PiP supports Left/Right navigation, +/- zoom, 0-to-fit, and Escape-to-close keyboard actions.
+- The Media Viewer panel is now explicitly application-wide and shared across Rhino documents.
 
 #### Fixed
 
@@ -52,6 +54,8 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Top-level browser navigation and pop-up windows are blocked.
 - PiP windows are owned by Rhino and no longer use global topmost state or foreground-window polling.
 - PiP bounds are recovered when the display configuration changes.
+- Removed the unused manually-created panel singleton and the misleading document-serial constructor.
+- The panel now has a stable GUID distinct from the plugin GUID, and all panel operations derive it from the host type.
 
 #### Known issues
 

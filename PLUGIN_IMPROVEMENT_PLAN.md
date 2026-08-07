@@ -35,7 +35,7 @@ As of August 7, 2026:
 | Phase 3: Replace both zoom implementations | Complete | 2026-08-07 | Main viewer and image PiP now share fit-relative, pointer-anchored, pan-clamped rendering |
 | Phase 4: Modernize YouTube playback | Complete | 2026-08-07 | Replaced IE WebBrowser paths with a shared, restricted WebView2 player and explicit stop/error lifecycle |
 | Phase 5: Correct PiP and Rhino window integration | Complete | 2026-08-07 | Added shared Rhino-owned PiP base, keyboard close/navigation, aspect-aware sizing, and monitor recovery |
-| Phase 6: Clarify Rhino panel lifecycle | Not started |  |  |
+| Phase 6: Clarify Rhino panel lifecycle | Complete | 2026-08-07 | Registered an explicit system panel, removed the stale singleton/document constructor, and separated plugin/panel IDs |
 | Phase 7: Responsive and native-looking UI | Not started |  |  |
 | Phase 8: Framework and dependency modernization | Not started |  |  |
 | Phase 9: Packaging and metadata repair | Not started |  |  |
@@ -391,3 +391,4 @@ Record decisions here as implementation proceeds.
 | 2026-08-07 | Serve the embed shell from an intercepted HTTPS app origin | YouTube now expects a referrer or equivalent client identity, and `NavigateToString` has an opaque origin | The player exposes only `https://app.media-viewer.invalid/player`, blocks other top-level navigation, and embeds through `youtube-nocookie.com` |
 | 2026-08-07 | Make PiP forms owned by Rhino rather than globally topmost | Native ownership provides the intended z-order and minimize/restore behavior without foreground polling | Both PiP forms use `ShowOwnedByRhino`; topmost state and 200/500 ms z-order timers were removed |
 | 2026-08-07 | Size image PiP to the source image aspect ratio | Image PiP is an inspection surface and should not waste space or imply a video-shaped canvas | Navigating between differently shaped images updates the aspect-preserving window size; video PiP remains 16:9 |
+| 2026-08-07 | Register Media Viewer as a `PanelType.System` panel | Media selection and playback are application tools, not Rhino-document state | One Rhino-owned panel instance serves all documents, with no document serial or manual singleton lifecycle |
