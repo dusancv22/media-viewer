@@ -21,6 +21,7 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Shared UI-independent components for YouTube parsing, natural image ordering, navigation, and viewport calculations.
 - A shared WebView2-based YouTube player with visible loading, runtime, network, and playback-error states.
 - Automated coverage for secure YouTube embed-page generation.
+- Shared picture-in-picture window behavior and automated monitor-bounds calculations.
 
 #### Changed
 
@@ -37,6 +38,9 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - YouTube embeds now use the privacy-enhanced `youtube-nocookie.com` origin and a restricted permission set.
 - Main-panel and video-PiP playback now share one browser lifecycle implementation.
 - Theme changes update the player background without reloading the active video.
+- Image PiP now follows each source image's aspect ratio instead of forcing 16:9.
+- PiP movement, aspect-preserving resize, close behavior, overlay visibility, and display recovery now share one base implementation.
+- Image PiP supports Left/Right navigation, +/- zoom, 0-to-fit, and Escape-to-close keyboard actions.
 
 #### Fixed
 
@@ -46,12 +50,14 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Switching to image mode now unloads the video page so hidden playback cannot continue.
 - Closing video PiP now stops playback and disposes the WebView2 control.
 - Top-level browser navigation and pop-up windows are blocked.
+- PiP windows are owned by Rhino and no longer use global topmost state or foreground-window polling.
+- PiP bounds are recovered when the display configuration changes.
 
 #### Known issues
 
 - Yak package generation fails with the current manifest.
 - WebView2 playback still requires interactive smoke testing inside Rhino.
-- PiP windows still use global topmost polling instead of Rhino ownership.
+- Rhino-owned PiP behavior still requires interactive testing with dialogs, floating panels, and multiple monitors.
 - The .NET 7 target is out of support and conflicts with .NET 9 package references.
 - The bottom toolbar is not yet responsive at narrow panel widths.
 - There is no CI workflow yet.

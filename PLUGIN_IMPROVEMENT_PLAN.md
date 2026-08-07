@@ -34,7 +34,7 @@ As of August 7, 2026:
 | Phase 2: Correct image loading and ownership | Complete | 2026-08-07 | Added transactional unlocked bitmap loading, EXIF orientation, and single-owner disposal |
 | Phase 3: Replace both zoom implementations | Complete | 2026-08-07 | Main viewer and image PiP now share fit-relative, pointer-anchored, pan-clamped rendering |
 | Phase 4: Modernize YouTube playback | Complete | 2026-08-07 | Replaced IE WebBrowser paths with a shared, restricted WebView2 player and explicit stop/error lifecycle |
-| Phase 5: Correct PiP and Rhino window integration | Not started |  |  |
+| Phase 5: Correct PiP and Rhino window integration | Complete | 2026-08-07 | Added shared Rhino-owned PiP base, keyboard close/navigation, aspect-aware sizing, and monitor recovery |
 | Phase 6: Clarify Rhino panel lifecycle | Not started |  |  |
 | Phase 7: Responsive and native-looking UI | Not started |  |  |
 | Phase 8: Framework and dependency modernization | Not started |  |  |
@@ -389,3 +389,5 @@ Record decisions here as implementation proceeds.
 | 2026-08-07 | Make `ZoomableImageControl` the sole owner of its assigned image | A single ownership boundary prevents duplicate disposal and keeps rendering behavior identical across surfaces | Main viewer and image PiP transfer loaded bitmaps to the shared control |
 | 2026-08-07 | Use the Evergreen WebView2 Runtime and fail visibly when it is absent | Rhino 8's supported Windows environment normally includes the runtime, while an in-panel diagnostic is safer than bundling a fixed browser runtime | The NuGet SDK and native loaders ship with the plugin; users need the Evergreen runtime installed |
 | 2026-08-07 | Serve the embed shell from an intercepted HTTPS app origin | YouTube now expects a referrer or equivalent client identity, and `NavigateToString` has an opaque origin | The player exposes only `https://app.media-viewer.invalid/player`, blocks other top-level navigation, and embeds through `youtube-nocookie.com` |
+| 2026-08-07 | Make PiP forms owned by Rhino rather than globally topmost | Native ownership provides the intended z-order and minimize/restore behavior without foreground polling | Both PiP forms use `ShowOwnedByRhino`; topmost state and 200/500 ms z-order timers were removed |
+| 2026-08-07 | Size image PiP to the source image aspect ratio | Image PiP is an inspection surface and should not waste space or imply a video-shaped canvas | Navigating between differently shaped images updates the aspect-preserving window size; video PiP remains 16:9 |

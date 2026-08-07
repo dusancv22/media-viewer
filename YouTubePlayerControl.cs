@@ -33,6 +33,7 @@ namespace MediaViewer
                 Dock = DockStyle.Fill,
                 DefaultBackgroundColor = BackColor
             };
+            webView.KeyDown += WebView_KeyDown;
 
             statusLabel = new Label
             {
@@ -54,6 +55,8 @@ namespace MediaViewer
         }
 
         public string CurrentVideoId { get; private set; }
+
+        public event EventHandler EscapeRequested;
 
         public async Task<bool> LoadVideoAsync(string videoId)
         {
@@ -247,6 +250,27 @@ namespace MediaViewer
             if (CurrentVideoId != null)
             {
                 ShowError("The video player stopped unexpectedly. Load the video again to retry.");
+            }
+        }
+
+        private void WebView_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Escape)
+            {
+                return;
+            }
+
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            if (!disposed && IsHandleCreated)
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (!disposed)
+                    {
+                        EscapeRequested?.Invoke(this, EventArgs.Empty);
+                    }
+                }));
             }
         }
 

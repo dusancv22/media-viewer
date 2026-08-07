@@ -1,515 +1,267 @@
 using System;
-using System.Drawing;
-using System.Windows.Forms;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using Rhino;
+using System.Drawing;
 using System.IO;
+using System.Windows.Forms;
 using MediaViewer.Core;
 
 namespace MediaViewer
 {
-    public class ImagePictureInPictureForm : Form
+    public sealed class ImagePictureInPictureForm : PictureInPictureFormBase
     {
-        // Import Windows API for dragging
-        [DllImport("user32.dll")]
-        public static extern bool ReleaseCapture();
-        
-        [DllImport("user32.dll")]
-        public static extern int SendMessage(IntPtr hWnd, int Msg, int wParam, int lParam);
-        
-        // Import API for window ordering
-        [DllImport("user32.dll")]
-        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
-        
-        private const int WM_NCLBUTTONDOWN = 0xA1;
-        private const int HT_CAPTION = 0x2;
-        
-        // Window positioning constants
-        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
-        private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
-        private const uint SWP_NOSIZE = 0x0001;
-        private const uint SWP_NOMOVE = 0x0002;
-        private const uint SWP_NOACTIVATE = 0x0010;
-        private const uint SWP_SHOWWINDOW = 0x0040;
-        
-        // UI elements
-        private ZoomableImageControl pictureBox;
-        private Button closeButton;
-        private Button leftButton;
-        private Button rightButton;
-        private Panel resizeHandle;
-        private TrackBar zoomTrackBar;
-        private Button resetZoomButton;
-        
-        // State
-        private List<string> imagePaths;
+        private const float InitialAspectRatio = 16f / 9f;
+
+        private readonly List<string> imagePaths;
+        private readonly ZoomableImageControl pictureBox;
+        private readonly Button leftButton;
+        private readonly Button rightButton;
+        private readonly Button dragHandleButton;
+        private readonly TrackBar zoomTrackBar;
+        private readonly Button resetZoomButton;
         private int currentImageIndex;
-        private bool isResizing = false;
-        private Point resizeStartPoint;
-        private Size resizeStartSize;
-        private const float AspectRatio = 16f / 9f;
-        private Timer controlVisibilityTimer;
-        private Timer rhinoActiveCheckTimer;
-        private IntPtr rhinoWindowHandle = IntPtr.Zero;
-        
-        public ImagePictureInPictureForm(List<string> paths = null, int index = -1)
+
+        public ImagePictureInPictureForm(List<string> paths, int index)
+            : base(InitialAspectRatio, Color.FromArgb(50, 50, 50))
         {
-            // Validate input parameters
             if (paths == null || paths.Count == 0 || index < 0 || index >= paths.Count)
             {
-                MessageBox.Show("Invalid image path or index specified.", "Error", 
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                this.Close();
-                return;
+                throw new ArgumentException("A valid image list and selected index are required.");
             }
-            
-            Application.EnableVisualStyles();
-            
-            imagePaths = paths != null ? new List<string>(paths) : new List<string>();
+
+            imagePaths = new List<string>(paths);
             currentImageIndex = index;
-            
-            // Set form properties
-            this.FormBorderStyle = FormBorderStyle.None;
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.Size = new Size(400, (int)(400 / AspectRatio));
-            this.ShowInTaskbar = false;
-            this.MinimumSize = new Size(200, (int)(200 / AspectRatio));
-            this.DoubleBuffered = true;
-            this.BackColor = Color.FromArgb(50, 50, 50);
-            this.Padding = new Padding(2);
-            
-            try
-            {
-                // Store Rhino's main window handle to track its active state
-                rhinoWindowHandle = RhinoApp.MainWindowHandle();
-            }
-            catch (Exception ex)
-            {
-                // If Rhino handle fails, just continue without it
-                rhinoWindowHandle = IntPtr.Zero;
-                System.Diagnostics.Debug.WriteLine($"Failed to get Rhino window handle: {ex.Message}");
-            }
-            
-            // Initialize UI
-            InitializeComponents();
-            
-            // Load the image - do this last after all UI is initialized
-            try
-            {
-                if (File.Exists(paths[index]))
-                {
-                    LoadImageFromPath(paths[index]);
-                }
-                else
-                {
-                    MessageBox.Show($"Image file not found: {paths[index]}", "Error", 
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    this.Close();
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error loading image: {ex.Message}", "Error", 
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                this.Close();
-            }
-        }
-        
-        private void InitializeComponents()
-        {
-            try
-            {
-                pictureBox = new ZoomableImageControl
-                {
-                    Dock = DockStyle.Fill,
-                    BackColor = this.BackColor
-                };
 
-                // When the image is fitted, dragging the image surface moves the PiP window.
-                pictureBox.MouseDown += (s, e) => {
-                    if (e.Button == MouseButtons.Left && !pictureBox.CanPan)
-                    {
-                        ReleaseCapture();
-                        SendMessage(this.Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
-                    }
-                };
-                
-                // Create close button
-                closeButton = new Button
-                {
-                    Text = "×",
-                    Size = new Size(24, 24),
-                    Location = new Point(this.Width - 30, 6),
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.FromArgb(80, 80, 80),
-                    ForeColor = Color.White,
-                    Cursor = Cursors.Hand,
-                    Anchor = AnchorStyles.Top | AnchorStyles.Right,
-                    Visible = false
-                };
-                closeButton.FlatAppearance.BorderSize = 0;
-                closeButton.Click += (s, e) => this.Close();
-                
-                // Create resize handle
-                resizeHandle = new Panel
-                {
-                    Size = new Size(16, 16),
-                    Location = new Point(this.Width - 16, this.Height - 16),
-                    BackColor = Color.Transparent,
-                    Cursor = Cursors.SizeNWSE,
-                    Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
-                    Visible = false
-                };
-                resizeHandle.MouseDown += (s, e) => {
-                    if (e.Button == MouseButtons.Left)
-                    {
-                        isResizing = true;
-                        resizeStartPoint = PointToScreen(e.Location);
-                        resizeStartSize = this.Size;
-                        this.SuspendLayout();
-                    }
-                };
-                resizeHandle.MouseMove += (s, e) => {
-                    if (isResizing)
-                    {
-                        Point currentPosition = PointToScreen(e.Location);
-                        int deltaX = currentPosition.X - resizeStartPoint.X;
-                        
-                        int newWidth = resizeStartSize.Width + deltaX;
-                        int newHeight = (int)(newWidth / AspectRatio);
-                        
-                        if (newWidth >= MinimumSize.Width)
-                        {
-                            this.Size = new Size(newWidth, newHeight);
-                        }
-                    }
-                };
-                resizeHandle.MouseUp += (s, e) => {
-                    if (e.Button == MouseButtons.Left)
-                    {
-                        isResizing = false;
-                        this.ResumeLayout();
-                        PositionControls();
-                    }
-                };
-                
-                // Create zoom controls
-                zoomTrackBar = new TrackBar
-                {
-                    Minimum = 10,  // 10% 
-                    Maximum = 500, // 500%
-                    Value = 100,   // 100% (normal)
-                    TickFrequency = 50,
-                    LargeChange = 50,
-                    SmallChange = 10,
-                    Visible = false,
-                    Width = 150,
-                    Height = 30,
-                    Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
-                    BackColor = Color.FromArgb(70, 70, 70),
-                    ForeColor = Color.White
-                };
-                zoomTrackBar.ValueChanged += (s, e) => {
-                    pictureBox.SetZoom(zoomTrackBar.Value / 100f);
-                };
+            pictureBox = new ZoomableImageControl
+            {
+                Dock = DockStyle.Fill,
+                BackColor = BackColor
+            };
+            pictureBox.MouseDown += PictureBox_MouseDown;
+            pictureBox.ZoomChanged += PictureBox_ZoomChanged;
 
-                pictureBox.ZoomChanged += (s, e) => {
-                    int percentage = (int)Math.Round(pictureBox.Zoom * 100f);
-                    percentage = Math.Max(zoomTrackBar.Minimum, Math.Min(zoomTrackBar.Maximum, percentage));
-                    if (zoomTrackBar.Value != percentage)
-                    {
-                        zoomTrackBar.Value = percentage;
-                    }
-                };
-                
-                resetZoomButton = new Button
-                {
-                    Text = "1:1",
-                    Size = new Size(30, 24),
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.FromArgb(70, 70, 70),
-                    ForeColor = Color.White,
-                    Visible = false,
-                    Anchor = AnchorStyles.Bottom | AnchorStyles.Left
-                };
-                resetZoomButton.FlatAppearance.BorderSize = 0;
-                resetZoomButton.Click += (s, e) => {
-                    pictureBox.ResetZoom();
-                };
-                
-                // Create navigation buttons if we have multiple images
-                if (imagePaths != null && imagePaths.Count > 1)
-                {
-                    leftButton = new Button
-                    {
-                        Text = "◀",
-                        Size = new Size(30, 30),
-                        FlatStyle = FlatStyle.Flat,
-                        BackColor = Color.FromArgb(80, 80, 80),
-                        ForeColor = Color.White,
-                        Cursor = Cursors.Hand,
-                        Visible = false
-                    };
-                    leftButton.FlatAppearance.BorderSize = 0;
-                    leftButton.Click += (s, e) => NavigateImages(-1);
-                    
-                    rightButton = new Button
-                    {
-                        Text = "▶",
-                        Size = new Size(30, 30),
-                        FlatStyle = FlatStyle.Flat,
-                        BackColor = Color.FromArgb(80, 80, 80),
-                        ForeColor = Color.White,
-                        Cursor = Cursors.Hand,
-                        Visible = false
-                    };
-                    rightButton.FlatAppearance.BorderSize = 0;
-                    rightButton.Click += (s, e) => NavigateImages(1);
-                }
-                
-                // Add controls to form
-                this.Controls.Add(pictureBox);
-                this.Controls.Add(closeButton);
-                this.Controls.Add(resizeHandle);
-                this.Controls.Add(zoomTrackBar);
-                this.Controls.Add(resetZoomButton);
-                
-                if (leftButton != null) this.Controls.Add(leftButton);
-                if (rightButton != null) this.Controls.Add(rightButton);
-                
-                PositionControls();
-                
-                // Set up visibility timer for UI
-                controlVisibilityTimer = new Timer { Interval = 100 };
-                controlVisibilityTimer.Tick += (s, e) => {
-                    if (!this.IsDisposed && this.Visible)
-                    {
-                        Point cursorPos = PointToClient(Cursor.Position);
-                        bool isMouseOver = this.ClientRectangle.Contains(cursorPos);
-                        UpdateControlVisibility(isMouseOver);
-                    }
-                };
-                controlVisibilityTimer.Start();
-                
-                // Add Rhino active state check timer (only if we have a valid handle)
-                if (rhinoWindowHandle != IntPtr.Zero)
-                {
-                    rhinoActiveCheckTimer = new Timer { Interval = 500 };
-                    rhinoActiveCheckTimer.Tick += (s, e) => {
-                        if (!this.IsDisposed && this.Visible)
-                        {
-                            UpdateWindowZOrder(IsRhinoActive());
-                        }
-                    };
-                    rhinoActiveCheckTimer.Start();
-                }
-                
-                // Mouse events for form dragging
-                this.MouseDown += (s, e) => {
-                    if (e.Button == MouseButtons.Left)
-                    {
-                        Point pos = this.PointToClient(Cursor.Position);
-                        if (!closeButton.Bounds.Contains(pos) && !resizeHandle.Bounds.Contains(pos))
-                        {
-                            ReleaseCapture();
-                            SendMessage(this.Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
-                        }
-                    }
-                };
-                
-                // Ensure controls are on top
-                BringControlsToFront();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error initializing components: {ex.Message}", "Error", 
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                this.Close();
-            }
-        }
-        
-        private void BringControlsToFront()
-        {
-            closeButton?.BringToFront();
-            resizeHandle?.BringToFront();
-            zoomTrackBar?.BringToFront();
-            resetZoomButton?.BringToFront();
-            if (leftButton != null) leftButton.BringToFront();
-            if (rightButton != null) rightButton.BringToFront();
-        }
-        
-        private void PositionControls()
-        {
-            try 
-            {
-                // Position navigation buttons
-                if (leftButton != null && rightButton != null)
-                {
-                    leftButton.Location = new Point(10, (Height - leftButton.Height) / 2);
-                    rightButton.Location = new Point(Width - rightButton.Width - 10, (Height - rightButton.Height) / 2);
-                }
-                
-                // Position zoom controls at bottom
-                zoomTrackBar.Location = new Point((Width - zoomTrackBar.Width) / 2, Height - zoomTrackBar.Height - 10);
-                resetZoomButton.Location = new Point(zoomTrackBar.Right + 5, zoomTrackBar.Top);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error positioning controls: {ex.Message}");
-            }
-        }
-        
-        private void UpdateControlVisibility(bool visible)
-        {
-            if (this.IsDisposed) return;
+            leftButton = CreateOverlayButton("◀", "Previous image");
+            leftButton.Click += (sender, args) => NavigateImages(-1);
 
-            try 
+            rightButton = CreateOverlayButton("▶", "Next image");
+            rightButton.Click += (sender, args) => NavigateImages(1);
+
+            dragHandleButton = CreateOverlayButton("≡", "Move picture-in-picture window");
+            dragHandleButton.Size = new Size(24, 24);
+            dragHandleButton.Location = new Point(6, 6);
+            dragHandleButton.Cursor = Cursors.SizeAll;
+            dragHandleButton.MouseDown += (sender, args) => BeginWindowDrag(args);
+
+            zoomTrackBar = new TrackBar
             {
-                if (closeButton != null) closeButton.Visible = visible;
-                if (resizeHandle != null) resizeHandle.Visible = visible;
-                if (zoomTrackBar != null) zoomTrackBar.Visible = visible;
-                if (resetZoomButton != null) resetZoomButton.Visible = visible;
-                
-                if (leftButton != null && rightButton != null && imagePaths != null)
-                {
-                    leftButton.Visible = visible && currentImageIndex > 0;
-                    rightButton.Visible = visible && currentImageIndex < imagePaths.Count - 1;
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error updating control visibility: {ex.Message}");
-            }
-        }
-        
-        private bool IsRhinoActive()
-        {
-            if (rhinoWindowHandle == IntPtr.Zero) return true;
-            
+                Name = "ImageZoomTrackBar",
+                AccessibleName = "Image zoom",
+                Minimum = 10,
+                Maximum = 500,
+                Value = 100,
+                TickFrequency = 50,
+                LargeChange = 50,
+                SmallChange = 10,
+                Width = 150,
+                Height = 30,
+                Anchor = AnchorStyles.Bottom,
+                BackColor = Color.FromArgb(70, 70, 70),
+                ForeColor = Color.White,
+                Visible = false
+            };
+            zoomTrackBar.ValueChanged += (sender, args) =>
+                pictureBox.SetZoom(zoomTrackBar.Value / 100f);
+
+            resetZoomButton = CreateOverlayButton("Fit", "Reset image to fit");
+            resetZoomButton.Size = new Size(36, 24);
+            resetZoomButton.Anchor = AnchorStyles.Bottom;
+            resetZoomButton.Click += (sender, args) => pictureBox.ResetZoom();
+
+            Controls.Add(pictureBox);
+            Controls.Add(leftButton);
+            Controls.Add(rightButton);
+            Controls.Add(dragHandleButton);
+            Controls.Add(zoomTrackBar);
+            Controls.Add(resetZoomButton);
+
             try
             {
-                // Get the foreground window and check if it's Rhino
-                IntPtr activatedHandle = Win32API.GetForegroundWindow();
-                return activatedHandle == rhinoWindowHandle;
+                LoadImageFromPath(imagePaths[index], resizeWindow: true);
             }
-            catch (Exception ex)
+            catch
             {
-                System.Diagnostics.Debug.WriteLine($"Error checking Rhino active state: {ex.Message}");
-                return true; // Default to assuming Rhino is active
+                Dispose();
+                throw;
+            }
+            PositionImageControls();
+            SetOverlayVisibility(true);
+            BringOverlayControlsToFront();
+        }
+
+        private static Button CreateOverlayButton(string text, string accessibleName)
+        {
+            var button = new Button
+            {
+                Text = text,
+                AccessibleName = accessibleName,
+                Size = new Size(30, 30),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(80, 80, 80),
+                ForeColor = Color.White,
+                Cursor = Cursors.Hand,
+                Visible = false
+            };
+            button.FlatAppearance.BorderSize = 0;
+            return button;
+        }
+
+        private void PictureBox_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (!pictureBox.CanPan)
+            {
+                BeginWindowDrag(e);
             }
         }
-        
-        private void UpdateWindowZOrder(bool isRhinoActive)
+
+        private void PictureBox_ZoomChanged(object sender, EventArgs e)
         {
-            if (this.IsDisposed) return;
-            
-            try
+            int percentage = (int)Math.Round(pictureBox.Zoom * 100f);
+            percentage = Math.Max(zoomTrackBar.Minimum, Math.Min(zoomTrackBar.Maximum, percentage));
+            if (zoomTrackBar.Value != percentage)
             {
-                if (isRhinoActive)
-                {
-                    // When Rhino is active, place our window on top
-                    SetWindowPos(this.Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
-                }
-                else
-                {
-                    // When Rhino is inactive, make our window not topmost
-                    SetWindowPos(this.Handle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error updating window z-order: {ex.Message}");
+                zoomTrackBar.Value = percentage;
             }
         }
-        
-        private void LoadImageFromPath(string path)
+
+        private void LoadImageFromPath(string path, bool resizeWindow)
         {
+            if (!File.Exists(path))
+            {
+                throw new FileNotFoundException("The image file no longer exists.", path);
+            }
+
             Bitmap replacement = null;
-
             try
             {
                 replacement = ImageLoader.LoadUnlocked(path);
+                float aspectRatio = replacement.Width / (float)replacement.Height;
+                int preferredLongSide = resizeWindow ? 400 : Math.Max(Width, Height);
+
                 pictureBox.Image = replacement;
                 replacement = null;
+                ConfigureAspectRatio(
+                    aspectRatio,
+                    resizeWindow: true,
+                    preferredLongSide: preferredLongSide);
             }
-            catch (Exception ex)
+            catch
             {
                 replacement?.Dispose();
-                throw new Exception($"Failed to load image from {path}: {ex.Message}", ex);
+                throw;
             }
         }
-        
+
         private void NavigateImages(int direction)
         {
-            if (imagePaths == null || imagePaths.Count == 0) return;
-            
             int newIndex = currentImageIndex + direction;
-            if (newIndex >= 0 && newIndex < imagePaths.Count)
+            if (newIndex < 0 || newIndex >= imagePaths.Count)
             {
-                try
-                {
-                    // Load the new image from file
-                    LoadImageFromPath(imagePaths[newIndex]);
-                    currentImageIndex = newIndex;
-                    
-                    // Update buttons
-                    UpdateControlVisibility(true);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Error loading image: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+                return;
             }
-        }
-        
-        protected override void OnResize(EventArgs e)
-        {
-            if (this.IsDisposed) return;
-            
+
             try
             {
-                base.OnResize(e);
-                PositionControls();
+                LoadImageFromPath(imagePaths[newIndex], resizeWindow: false);
+                currentImageIndex = newIndex;
+                SetOverlayVisibility(true);
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
-                System.Diagnostics.Debug.WriteLine($"Error in OnResize: {ex.Message}");
+                MessageBox.Show(
+                    "Error loading image: " + exception.Message,
+                    "Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
-        
-        protected override void Dispose(bool disposing)
+
+        private void PositionImageControls()
         {
-            if (disposing)
+            if (leftButton == null)
             {
-                if (controlVisibilityTimer != null)
-                {
-                    controlVisibilityTimer.Stop();
-                    controlVisibilityTimer.Dispose();
-                    controlVisibilityTimer = null;
-                }
-
-                if (rhinoActiveCheckTimer != null)
-                {
-                    rhinoActiveCheckTimer.Stop();
-                    rhinoActiveCheckTimer.Dispose();
-                    rhinoActiveCheckTimer = null;
-                }
-
-                if (pictureBox != null)
-                {
-                    pictureBox.Image = null;
-                }
+                return;
             }
 
-            base.Dispose(disposing);
+            leftButton.Location = new Point(10, (ClientSize.Height - leftButton.Height) / 2);
+            rightButton.Location = new Point(
+                ClientSize.Width - rightButton.Width - 10,
+                (ClientSize.Height - rightButton.Height) / 2);
+            zoomTrackBar.Location = new Point(
+                Math.Max(4, (ClientSize.Width - zoomTrackBar.Width - resetZoomButton.Width - 5) / 2),
+                ClientSize.Height - zoomTrackBar.Height - 10);
+            resetZoomButton.Location = new Point(zoomTrackBar.Right + 5, zoomTrackBar.Top);
         }
-    }
-    
-    // Helper class for Win32 API
-    internal static class Win32API
-    {
-        [DllImport("user32.dll")]
-        public static extern IntPtr GetForegroundWindow();
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            PositionImageControls();
+        }
+
+        protected override void SetOverlayVisibility(bool visible)
+        {
+            base.SetOverlayVisibility(visible);
+            if (leftButton == null)
+            {
+                return;
+            }
+
+            zoomTrackBar.Visible = visible;
+            resetZoomButton.Visible = visible;
+            dragHandleButton.Visible = visible;
+            leftButton.Visible = visible && currentImageIndex > 0;
+            rightButton.Visible = visible && currentImageIndex < imagePaths.Count - 1;
+
+            if (visible)
+            {
+                BringOverlayControlsToFront();
+            }
+        }
+
+        protected override void BringOverlayControlsToFront()
+        {
+            base.BringOverlayControlsToFront();
+            leftButton?.BringToFront();
+            rightButton?.BringToFront();
+            dragHandleButton?.BringToFront();
+            zoomTrackBar?.BringToFront();
+            resetZoomButton?.BringToFront();
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            switch (keyData)
+            {
+                case Keys.Left:
+                    NavigateImages(-1);
+                    return true;
+                case Keys.Right:
+                    NavigateImages(1);
+                    return true;
+                case Keys.Add:
+                case Keys.Oemplus:
+                    pictureBox.SetZoom(pictureBox.Zoom + 0.1f);
+                    return true;
+                case Keys.Subtract:
+                case Keys.OemMinus:
+                    pictureBox.SetZoom(pictureBox.Zoom - 0.1f);
+                    return true;
+                case Keys.D0:
+                case Keys.NumPad0:
+                    pictureBox.ResetZoom();
+                    return true;
+                default:
+                    return base.ProcessCmdKey(ref msg, keyData);
+            }
+        }
     }
 }

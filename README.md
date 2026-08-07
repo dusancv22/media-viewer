@@ -17,6 +17,7 @@ Known areas under active improvement include image ownership, zoom behavior, You
 - Image zoom and pan controls.
 - YouTube URL playback.
 - Image and video picture-in-picture windows.
+- Rhino-owned PiP windows with aspect-preserving resize, Escape-to-close, and display-change recovery.
 - Rhino panel and plugin icons.
 
 ## Prerequisites

@@ -570,7 +570,7 @@ namespace MediaViewer
                     try 
                     {
                         var pipForm = new VideoPictureInPictureForm(videoId, BackColor);
-                        pipForm.Show();
+                        pipForm.ShowOwnedByRhino();
                     }
                     catch (Exception ex)
                     {
@@ -612,14 +612,7 @@ namespace MediaViewer
                         // Make a copy of the paths list to avoid reference issues
                         List<string> pathsCopy = new List<string>(imageCatalog.Paths);
                         var pipForm = new ImagePictureInPictureForm(pathsCopy, imageCatalog.CurrentIndex);
-                        if (pipForm != null)
-                        {
-                            pipForm.Show();
-                        }
-                        else
-                        {
-                            throw new Exception("Failed to create image PiP window");
-                        }
+                        pipForm.ShowOwnedByRhino();
                     }
                     catch (Exception ex)
                     {
