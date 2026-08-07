@@ -18,7 +18,7 @@ namespace MediaViewer
         private readonly WebView2 webView;
         private readonly Label statusLabel;
         private readonly Timer loadTimeoutTimer;
-        private Task initializationTask;
+        private Task? initializationTask;
         private string currentHtml;
         private int pageRevision;
         private bool coreEventsAttached;
@@ -54,9 +54,9 @@ namespace MediaViewer
             statusLabel.BringToFront();
         }
 
-        public string CurrentVideoId { get; private set; }
+        public string CurrentVideoId { get; private set; } = string.Empty;
 
-        public event EventHandler EscapeRequested;
+        public event EventHandler? EscapeRequested;
 
         public async Task<bool> LoadVideoAsync(string videoId)
         {
@@ -92,13 +92,13 @@ namespace MediaViewer
                 ShowError("The video player could not start. " + exception.Message);
             }
 
-            CurrentVideoId = null;
+            CurrentVideoId = string.Empty;
             return false;
         }
 
         public void Stop()
         {
-            CurrentVideoId = null;
+            CurrentVideoId = string.Empty;
             loadTimeoutTimer.Stop();
             currentHtml = YouTubeEmbedPageBuilder.CreateBlankPage(BackColor);
             statusLabel.Visible = false;
@@ -116,7 +116,7 @@ namespace MediaViewer
             statusLabel.BackColor = backgroundColor;
             statusLabel.ForeColor = foregroundColor;
 
-            if (CurrentVideoId == null)
+            if (CurrentVideoId.Length == 0)
             {
                 currentHtml = YouTubeEmbedPageBuilder.CreateBlankPage(backgroundColor);
                 if (webView.CoreWebView2 != null)
@@ -176,7 +176,7 @@ namespace MediaViewer
             webView.CoreWebView2.Navigate(PlayerPageUrl + "?revision=" + pageRevision);
         }
 
-        private void Core_WebResourceRequested(object sender, CoreWebView2WebResourceRequestedEventArgs e)
+        private void Core_WebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
         {
             if (!e.Request.Uri.StartsWith(PlayerPageUrl, StringComparison.OrdinalIgnoreCase))
             {
@@ -191,7 +191,7 @@ namespace MediaViewer
                 "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
         }
 
-        private void Core_NavigationStarting(object sender, CoreWebView2NavigationStartingEventArgs e)
+        private void Core_NavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
         {
             bool isAppPage = e.Uri.StartsWith(PlayerPageUrl, StringComparison.OrdinalIgnoreCase);
             bool isBlankPage = string.Equals(e.Uri, "about:blank", StringComparison.OrdinalIgnoreCase);
@@ -202,20 +202,20 @@ namespace MediaViewer
             }
         }
 
-        private void Core_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
+        private void Core_NavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
         {
-            if (!e.IsSuccess && CurrentVideoId != null)
+            if (!e.IsSuccess && CurrentVideoId.Length > 0)
             {
                 ShowError("The YouTube player page could not be loaded. Check your internet connection.");
             }
         }
 
-        private void Core_NewWindowRequested(object sender, CoreWebView2NewWindowRequestedEventArgs e)
+        private void Core_NewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
         {
             e.Handled = true;
         }
 
-        private void Core_WebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        private void Core_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             string message;
             try
@@ -227,7 +227,7 @@ namespace MediaViewer
                 return;
             }
 
-            if (CurrentVideoId == null)
+            if (CurrentVideoId.Length == 0)
             {
                 return;
             }
@@ -245,15 +245,15 @@ namespace MediaViewer
             }
         }
 
-        private void Core_ProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
+        private void Core_ProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
         {
-            if (CurrentVideoId != null)
+            if (CurrentVideoId.Length > 0)
             {
                 ShowError("The video player stopped unexpectedly. Load the video again to retry.");
             }
         }
 
-        private void WebView_KeyDown(object sender, KeyEventArgs e)
+        private void WebView_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode != Keys.Escape)
             {
@@ -274,10 +274,10 @@ namespace MediaViewer
             }
         }
 
-        private void LoadTimeoutTimer_Tick(object sender, EventArgs e)
+        private void LoadTimeoutTimer_Tick(object? sender, EventArgs e)
         {
             loadTimeoutTimer.Stop();
-            if (CurrentVideoId != null)
+            if (CurrentVideoId.Length > 0)
             {
                 ShowError("The YouTube player did not respond. Check your internet connection and try again.");
             }

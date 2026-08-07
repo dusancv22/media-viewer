@@ -13,7 +13,7 @@ namespace MediaViewer
         private const float MaximumZoom = 5f;
         private const float ZoomIncrement = 0.1f;
 
-        private Image image;
+        private Image? image;
         private float zoom = DefaultZoom;
         private PointF pan = PointF.Empty;
         private bool isPanning;
@@ -34,9 +34,9 @@ namespace MediaViewer
             TabStop = true;
         }
 
-        public event EventHandler ZoomChanged;
+        public event EventHandler? ZoomChanged;
 
-        public Image Image
+        public Image? Image
         {
             get => image;
             set
@@ -46,7 +46,7 @@ namespace MediaViewer
                     return;
                 }
 
-                Image previousImage = image;
+                Image? previousImage = image;
                 image = value;
                 ResetView(raiseEvent: true);
                 previousImage?.Dispose();
@@ -202,7 +202,7 @@ namespace MediaViewer
         {
             if (disposing)
             {
-                Image ownedImage = image;
+                Image? ownedImage = image;
                 image = null;
                 ownedImage?.Dispose();
             }

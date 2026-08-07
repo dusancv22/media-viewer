@@ -1,8 +1,8 @@
 ﻿using System;
-using Rhino;
-using Rhino.PlugIns;
 using System.Drawing;
-using MediaViewer.Properties;
+using System.IO;
+using System.Reflection;
+using Rhino.PlugIns;
 
 namespace MediaViewer
 {
@@ -16,25 +16,19 @@ namespace MediaViewer
     ///</summary>
     public class MediaViewerPlugin : Rhino.PlugIns.PlugIn
     {
-        public MediaViewerPlugin()
-        {
-            Instance = this;
-        }
-
-        ///<summary>Gets the only instance of the MediaViewerPlugin plug-in.</summary>
-        public static MediaViewerPlugin Instance { get; private set; }
+        private Icon? panelIcon;
 
         protected override LoadReturnCode OnLoad(ref string errorMessage)
         {
             try
             {
                 var panelType = typeof(MediaViewerPanelHost);
-                var icon = Properties.Resources.plugin_utility16;
+                panelIcon = LoadEmbeddedIcon("MediaViewer.Resources.plugin-utility16.ico");
                 Rhino.UI.Panels.RegisterPanel(
                     this,
                     panelType,
                     "Media Viewer",
-                    icon,
+                    panelIcon,
                     Rhino.UI.PanelType.System);
                 return LoadReturnCode.Success;
             }
@@ -45,8 +39,17 @@ namespace MediaViewer
             }
         }
 
-        // You can override methods here to change the plug-in behavior on
-        // loading and shut down, add options pages to the Rhino _Option command
-        // and maintain plug-in wide options in a document.
+        private static Icon LoadEmbeddedIcon(string resourceName)
+        {
+            using Stream? stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
+            if (stream == null)
+            {
+                throw new InvalidOperationException("Embedded plugin icon was not found: " + resourceName);
+            }
+
+            using var source = new Icon(stream);
+            return (Icon)source.Clone();
+        }
+
     }
 }

@@ -1,9 +1,9 @@
 {
   "profiles": {
-    "Rhino 8 - netcore": {
+    "Rhino 8 - .NET 8": {
       "commandName": "Executable",
       "executablePath": "C:\\Program Files\\Rhino 8\\System\\Rhino.exe",
-      "commandLineArgs": "/netcore",
+      "commandLineArgs": "/netcore-8",
       "environmentVariables": {
         "RHINO_PACKAGE_DIRS": "$(ProjectDir)$(OutputPath)\\"
       }
@@ -15,6 +15,6 @@
       "environmentVariables": {
         "RHINO_PACKAGE_DIRS": "$(ProjectDir)$(OutputPath)\\"
       }
-    },
+    }
   }
 }

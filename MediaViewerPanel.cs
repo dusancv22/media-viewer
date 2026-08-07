@@ -270,7 +270,7 @@ namespace MediaViewer
             };
         }
 
-        private void RhinoApp_AppSettingsChanged(object sender, EventArgs e)
+        private void RhinoApp_AppSettingsChanged(object? sender, EventArgs e)
         {
             if (IsDisposed)
             {
@@ -333,13 +333,13 @@ namespace MediaViewer
             }
         }
 
-        private void PictureBox_ZoomChanged(object sender, EventArgs e)
+        private void PictureBox_ZoomChanged(object? sender, EventArgs e)
         {
             resetZoomButton.Visible = !isVideoMode && pictureBox.IsZoomed;
             UpdateMediaStatus();
         }
 
-        private async void VideoUrlTextBox_KeyDown(object sender, KeyEventArgs e)
+        private async void VideoUrlTextBox_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode != Keys.Enter)
             {
@@ -351,13 +351,13 @@ namespace MediaViewer
             await LoadVideoFromTextBoxAsync();
         }
 
-        private void NavigationControl_MouseEnter(object sender, EventArgs e)
+        private void NavigationControl_MouseEnter(object? sender, EventArgs e)
         {
             navigationHover = true;
             UpdateNavigationVisibility();
         }
 
-        private void NavigationControl_MouseLeave(object sender, EventArgs e)
+        private void NavigationControl_MouseLeave(object? sender, EventArgs e)
         {
             Point panelPoint = PointToClient(Cursor.Position);
             bool overPicture = pictureBox.Visible &&
@@ -415,7 +415,7 @@ namespace MediaViewer
                 return false;
             }
 
-            Bitmap replacement = null;
+            Bitmap? replacement = null;
             try
             {
                 replacement = ImageLoader.LoadUnlocked(firstPath);
@@ -446,7 +446,7 @@ namespace MediaViewer
                 return;
             }
 
-            Bitmap replacement = null;
+            Bitmap? replacement = null;
             try
             {
                 replacement = ImageLoader.LoadUnlocked(imagePath);
@@ -467,7 +467,7 @@ namespace MediaViewer
             }
         }
 
-        private void BrowseButton_Click(object sender, EventArgs e)
+        private void BrowseButton_Click(object? sender, EventArgs e)
         {
             using (var dialog = new OpenFileDialog
             {
@@ -484,7 +484,7 @@ namespace MediaViewer
             }
         }
 
-        private void BrowseFolderButton_Click(object sender, EventArgs e)
+        private void BrowseFolderButton_Click(object? sender, EventArgs e)
         {
             using (var dialog = new FolderBrowserDialog
             {
@@ -526,7 +526,7 @@ namespace MediaViewer
             }
         }
 
-        private void PrevButton_Click(object sender, EventArgs e)
+        private void PrevButton_Click(object? sender, EventArgs e)
         {
             if (imageCatalog.TryGetAdjacentIndex(-1, out int index))
             {
@@ -534,7 +534,7 @@ namespace MediaViewer
             }
         }
 
-        private void NextButton_Click(object sender, EventArgs e)
+        private void NextButton_Click(object? sender, EventArgs e)
         {
             if (imageCatalog.TryGetAdjacentIndex(1, out int index))
             {
@@ -542,7 +542,7 @@ namespace MediaViewer
             }
         }
 
-        private void ToggleModeButton_Click(object sender, EventArgs e)
+        private void ToggleModeButton_Click(object? sender, EventArgs e)
         {
             isVideoMode = !isVideoMode;
             if (!isVideoMode)
@@ -617,7 +617,7 @@ namespace MediaViewer
                 pictureBox.Zoom * 100f);
         }
 
-        private void PipButton_Click(object sender, EventArgs e)
+        private void PipButton_Click(object? sender, EventArgs e)
         {
             try
             {

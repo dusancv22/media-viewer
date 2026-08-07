@@ -120,7 +120,7 @@ namespace MediaViewer
             return button;
         }
 
-        private void PictureBox_MouseDown(object sender, MouseEventArgs e)
+        private void PictureBox_MouseDown(object? sender, MouseEventArgs e)
         {
             if (!pictureBox.CanPan)
             {
@@ -128,7 +128,7 @@ namespace MediaViewer
             }
         }
 
-        private void PictureBox_ZoomChanged(object sender, EventArgs e)
+        private void PictureBox_ZoomChanged(object? sender, EventArgs e)
         {
             int percentage = (int)Math.Round(pictureBox.Zoom * 100f);
             percentage = Math.Max(zoomTrackBar.Minimum, Math.Min(zoomTrackBar.Maximum, percentage));
@@ -145,7 +145,7 @@ namespace MediaViewer
                 throw new FileNotFoundException("The image file no longer exists.", path);
             }
 
-            Bitmap replacement = null;
+            Bitmap? replacement = null;
             try
             {
                 replacement = ImageLoader.LoadUnlocked(path);

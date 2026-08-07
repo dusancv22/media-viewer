@@ -1,20 +1,16 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	
   <PropertyGroup>
-    <!-- Select the framework(s) you wish to target.
-        Rhino 6: net45
-        Rhino 7: net48
-        Rhino 8 Windows: net48, net7.0, net7.0-windows, net7.0-windows10.0.22000.0, etc
-        Rhino 8 Mac: net7.0, net7.0-macos, net7.0-macos12.0, etc
-    -->
-    <TargetFrameworks>net7.0-windows;net48</TargetFrameworks>
+    <!-- Rhino 8.20+ defaults to .NET 8. net48 remains for Rhino 8's
+         optional Windows .NET Framework compatibility runtime. -->
+    <TargetFrameworks>net8.0-windows;net48</TargetFrameworks>
     <UseWindowsForms>true</UseWindowsForms>
-    <UseWPF>true</UseWPF>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <TargetExt>.rhp</TargetExt>
-    <NoWarn>NU1701</NoWarn>
-    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
   </PropertyGroup>
   
   <PropertyGroup>
@@ -26,24 +22,8 @@
   </PropertyGroup>
   
   <ItemGroup>
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3351.48" />
-    <PackageReference Include="RhinoCommon" Version="8.16.25042.13001" ExcludeAssets="runtime" />
-    <PackageReference Include="System.Drawing.Common" Version="9.0.2" />
-    <PackageReference Include="System.Resources.Extensions" Version="9.0.2" />
-  </ItemGroup>
-  
-  <ItemGroup>
-    <Reference Include="System.Windows.Forms" Condition="'$(TargetFramework)' == 'net48'" />
-    <Reference Include="WindowsFormsIntegration" Condition="'$(TargetFramework)' == 'net48'" />
-    <Reference Include="PresentationCore" Condition="'$(TargetFramework)' == 'net48'" />
-    <Reference Include="PresentationFramework" Condition="'$(TargetFramework)' == 'net48'" />
-    <Reference Include="WindowsBase" Condition="'$(TargetFramework)' == 'net48'" />
-  </ItemGroup>
-  
-  <ItemGroup>
-    <Content Include="Resources\**">
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4078.44" />
+    <PackageReference Include="RhinoCommon" Version="8.32.26160.13001" ExcludeAssets="runtime" />
   </ItemGroup>
   
   <ItemGroup>
@@ -58,5 +38,15 @@
   <ItemGroup>
     <Compile Remove="tests\**\*.cs" />
   </ItemGroup>
+
+  <Target Name="RemoveUnusedWebView2DevelopmentAssets" AfterTargets="Build">
+    <Delete Files="$(TargetDir)Microsoft.Web.WebView2.Wpf.dll;$(TargetDir)Microsoft.Web.WebView2.Wpf.xml;$(TargetDir)Microsoft.Web.WebView2.Core.xml;$(TargetDir)Microsoft.Web.WebView2.WinForms.xml" />
+  </Target>
+
+  <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
   
 </Project>

@@ -55,14 +55,15 @@ namespace MediaViewer.Core
                 return;
             }
 
-            PropertyItem property = image.GetPropertyItem(ExifOrientationPropertyId);
-            if (property.Value == null || property.Value.Length == 0)
+            PropertyItem? property = image.GetPropertyItem(ExifOrientationPropertyId);
+            byte[]? value = property?.Value;
+            if (value == null || value.Length == 0)
             {
                 return;
             }
 
             RotateFlipType transformation;
-            switch (property.Value[0])
+            switch (value[0])
             {
                 case 2:
                     transformation = RotateFlipType.RotateNoneFlipX;

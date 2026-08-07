@@ -24,6 +24,7 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Shared picture-in-picture window behavior and automated monitor-bounds calculations.
 - Automated metadata checks for stable, distinct plugin/panel IDs and the intended system-wide panel registration.
 - Responsive, DPI-scaled toolbar layouts with media context, tooltips, and accessible control names.
+- Nullable reference analysis across production and test code.
 
 #### Changed
 
@@ -48,6 +49,8 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Image context now shows the filename, position in the selection, and current fit-relative zoom percentage.
 - Ambiguous `PiP`, color swatches, and `1:1`/reset labels were replaced with explicit window, theme, and fit behavior.
 - Main image viewing supports Left/Right navigation, +/- zoom, 0-to-fit, and Ctrl+O/Ctrl+Shift+O open shortcuts.
+- The primary Rhino 8 target moved from unsupported `net7.0-windows` to `net8.0-windows`; `net48` remains for Rhino 8's optional compatibility runtime.
+- RhinoCommon moved to stable `8.32.26160.13001` and WebView2 to stable `1.0.4078.44`.
 
 #### Fixed
 
@@ -63,13 +66,14 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - The panel now has a stable GUID distinct from the plugin GUID, and all panel operations derive it from the host type.
 - Loading a new image selection is transactional, so an unreadable first file no longer discards the current catalog.
 - Selecting an empty or unreadable folder now preserves the current image selection and reports the problem clearly.
+- Removed WPF project references, unused plugin/command singleton members, stale imports, and legacy generated resource wrappers.
+- Release outputs no longer carry unused WPF, XML documentation, .NET 9 compatibility assemblies, or copied icon folders.
 
 #### Known issues
 
 - Yak package generation fails with the current manifest.
 - WebView2 playback still requires interactive smoke testing inside Rhino.
 - Rhino-owned PiP behavior still requires interactive testing with dialogs, floating panels, and multiple monitors.
-- The .NET 7 target is out of support and conflicts with .NET 9 package references.
 - High-DPI and narrow-panel behavior still requires interactive Rhino smoke testing.
 - There is no CI workflow yet.
 

@@ -28,6 +28,7 @@ Known areas under active improvement include image ownership, zoom behavior, You
 - Windows 10 or later.
 - Rhino 8 for Windows.
 - Visual Studio 2022 or a compatible .NET SDK.
+- .NET 8 SDK.
 - .NET Framework 4.8 developer targeting pack.
 - Microsoft Edge WebView2 Evergreen Runtime for YouTube playback (Rhino 8 installations normally already have it).
 
@@ -62,18 +63,18 @@ dotnet test tests\MediaViewer.Core.Tests\MediaViewer.Core.Tests.csproj --configu
 The current project produces Rhino plugin assemblies under:
 
 - `bin/Debug/net48/`
-- `bin/Debug/net7.0-windows/`
+- `bin/Debug/net8.0-windows/`
 - `bin/Release/net48/`
-- `bin/Release/net7.0-windows/`
+- `bin/Release/net8.0-windows/`
 
-The `net7.0-windows` target is scheduled to move to a supported Rhino 8 target during the modernization work.
+The .NET 8 target is the normal Rhino 8.20+ build. The .NET Framework 4.8 target is retained only for Rhino 8's optional Windows compatibility runtime. See McNeel's [current runtime guidance](https://developer.rhino3d.com/guides/rhinocommon/moving-to-dotnet-core/).
 
 ## Run in Rhino
 
 Visual Studio launch profiles are available for Rhino 8's .NET and .NET Framework runtimes. Equivalent command-line launches are:
 
 ```powershell
-& "C:\Program Files\Rhino 8\System\Rhino.exe" /netcore
+& "C:\Program Files\Rhino 8\System\Rhino.exe" /netcore-8
 & "C:\Program Files\Rhino 8\System\Rhino.exe" /netfx
 ```
 
@@ -86,7 +87,7 @@ Rhino's compatibility scanner can validate the release assembly:
 ```powershell
 & "C:\Program Files\Rhino 8\System\netcore\compat.exe" `
   -q --check-system-assemblies `
-  "bin\Release\net7.0-windows\MediaViewer.rhp"
+  "bin\Release\net8.0-windows\MediaViewer.rhp"
 ```
 
 ## Packaging

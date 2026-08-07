@@ -37,7 +37,7 @@ As of August 7, 2026:
 | Phase 5: Correct PiP and Rhino window integration | Complete | 2026-08-07 | Added shared Rhino-owned PiP base, keyboard close/navigation, aspect-aware sizing, and monitor recovery |
 | Phase 6: Clarify Rhino panel lifecycle | Complete | 2026-08-07 | Registered an explicit system panel, removed the stale singleton/document constructor, and separated plugin/panel IDs |
 | Phase 7: Responsive and native-looking UI | Complete | 2026-08-07 | Added DPI-aware responsive layouts, Rhino theme integration, accessible labels/tooltips, context status, and keyboard actions |
-| Phase 8: Framework and dependency modernization | Not started |  |  |
+| Phase 8: Framework and dependency modernization | Complete | 2026-08-07 | Moved to net8/net48, aligned stable RhinoCommon/WebView2 packages, enabled nullable analysis, and removed all release-build warnings |
 | Phase 9: Packaging and metadata repair | Not started |  |  |
 | Phase 10: Automation and release readiness | Not started |  |  |
 
@@ -394,3 +394,6 @@ Record decisions here as implementation proceeds.
 | 2026-08-07 | Register Media Viewer as a `PanelType.System` panel | Media selection and playback are application tools, not Rhino-document state | One Rhino-owned panel instance serves all documents, with no document serial or manual singleton lifecycle |
 | 2026-08-07 | Follow Rhino appearance colors instead of keeping plugin-specific theme swatches | A panel should change with its host application and color-only controls were not accessible | `RhinoApp.AppSettingsChanged` reapplies Rhino paint colors without reloading media; manual light/dark swatches were removed |
 | 2026-08-07 | Use auto-sized layout containers with a 340×240 logical minimum | Fixed coordinates overlapped at narrow widths and did not scale reliably | Toolbar rows grow/wrap with DPI, while long media status text ellipsizes before action buttons overlap |
+| 2026-08-07 | Target `net8.0-windows` plus `net48` for Rhino 8 | Rhino 8.20+ defaults to .NET 8, while Rhino 8 on Windows still offers an optional .NET Framework fallback | Modern users get the supported LTS runtime; one compatibility build remains without carrying .NET 7 warnings |
+| 2026-08-07 | Defer `net10.0-windows` until Rhino 9 is in scope | The current release and smoke-test matrix target Rhino 8, and Rhino 9 has a separate runtime/support lifecycle | The project stays focused on two verified Rhino 8 distributions; Rhino 9 support will be a deliberate later release |
+| 2026-08-07 | Load the panel icon directly from the existing embedded resource | The generated `.resx` wrapper required `System.Resources.Extensions` and several transitive compatibility assemblies in `net48` | Both release targets now contain only the plugin, WebView2 host assemblies/loaders, and normal build metadata |

@@ -25,7 +25,7 @@ namespace MediaViewer.Core.Tests
             Assert.EndsWith("image2.jpg", catalog.Paths[1], System.StringComparison.OrdinalIgnoreCase);
             Assert.EndsWith("image10.jpg", catalog.Paths[2], System.StringComparison.OrdinalIgnoreCase);
             Assert.Equal(-1, catalog.CurrentIndex);
-            Assert.Null(catalog.CurrentPath);
+            Assert.Empty(catalog.CurrentPath);
         }
 
         [Fact]

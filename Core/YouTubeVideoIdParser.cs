@@ -6,16 +6,21 @@ namespace MediaViewer.Core
     {
         private const int VideoIdLength = 11;
 
-        public static bool TryParse(string input, out string videoId)
+        public static bool TryParse(string? input, out string videoId)
         {
-            videoId = null;
+            videoId = string.Empty;
 
-            if (string.IsNullOrWhiteSpace(input))
+            if (input == null)
             {
                 return false;
             }
 
             string candidate = input.Trim();
+            if (candidate.Length == 0)
+            {
+                return false;
+            }
+
             if (IsValidVideoId(candidate))
             {
                 videoId = candidate;
@@ -27,7 +32,7 @@ namespace MediaViewer.Core
                 candidate = "https://" + candidate;
             }
 
-            Uri uri;
+            Uri? uri;
             if (!Uri.TryCreate(candidate, UriKind.Absolute, out uri) ||
                 !string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
@@ -36,7 +41,7 @@ namespace MediaViewer.Core
             }
 
             string host = uri.Host.ToLowerInvariant();
-            string extractedId = null;
+            string extractedId = string.Empty;
 
             if (host == "youtu.be" || host == "www.youtu.be")
             {
@@ -100,14 +105,14 @@ namespace MediaViewer.Core
             string[] segments = uri.AbsolutePath.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
             return index >= 0 && index < segments.Length
                 ? Uri.UnescapeDataString(segments[index])
-                : null;
+                : string.Empty;
         }
 
         private static string GetQueryParameter(string query, string name)
         {
             if (string.IsNullOrEmpty(query))
             {
-                return null;
+                return string.Empty;
             }
 
             string trimmedQuery = query[0] == '?' ? query.Substring(1) : query;
@@ -127,7 +132,7 @@ namespace MediaViewer.Core
                     : string.Empty;
             }
 
-            return null;
+            return string.Empty;
         }
     }
 }

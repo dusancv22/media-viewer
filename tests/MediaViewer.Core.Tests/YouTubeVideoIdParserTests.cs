@@ -33,12 +33,12 @@ namespace MediaViewer.Core.Tests
         [InlineData("https://notyoutube.com/watch?v=dQw4w9WgXcQ")]
         [InlineData("https://www.youtube.com/watch?v=invalid")]
         [InlineData("ftp://www.youtube.com/watch?v=dQw4w9WgXcQ")]
-        public void TryParse_rejects_invalid_video_references(string input)
+        public void TryParse_rejects_invalid_video_references(string? input)
         {
             bool parsed = YouTubeVideoIdParser.TryParse(input, out string videoId);
 
             Assert.False(parsed);
-            Assert.Null(videoId);
+            Assert.Empty(videoId);
         }
     }
 }

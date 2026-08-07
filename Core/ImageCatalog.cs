@@ -17,9 +17,9 @@ namespace MediaViewer.Core
 
         public string CurrentPath => CurrentIndex >= 0 && CurrentIndex < paths.Count
             ? paths[CurrentIndex]
-            : null;
+            : string.Empty;
 
-        public void ReplacePaths(IEnumerable<string> newPaths)
+        public void ReplacePaths(IEnumerable<string?>? newPaths)
         {
             paths.Clear();
             CurrentIndex = -1;
@@ -32,6 +32,7 @@ namespace MediaViewer.Core
             paths.AddRange(
                 newPaths
                     .Where(path => !string.IsNullOrWhiteSpace(path))
+                    .Select(path => path!)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(path => Path.GetFileName(path), NaturalPathComparer.Instance)
                     .ThenBy(path => path, StringComparer.OrdinalIgnoreCase));
@@ -41,7 +42,7 @@ namespace MediaViewer.Core
         {
             if (index < 0 || index >= paths.Count)
             {
-                path = null;
+                path = string.Empty;
                 return false;
             }
 
@@ -70,7 +71,7 @@ namespace MediaViewer.Core
         {
             public static readonly NaturalPathComparer Instance = new NaturalPathComparer();
 
-            public int Compare(string left, string right)
+            public int Compare(string? left, string? right)
             {
                 if (ReferenceEquals(left, right))
                 {

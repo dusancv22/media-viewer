@@ -229,7 +229,7 @@ namespace MediaViewer
             }
         }
 
-        private void ControlVisibilityTimer_Tick(object sender, EventArgs e)
+        private void ControlVisibilityTimer_Tick(object? sender, EventArgs e)
         {
             if (!IsDisposed && Visible)
             {
@@ -237,13 +237,13 @@ namespace MediaViewer
             }
         }
 
-        private void InitialFadeTimer_Tick(object sender, EventArgs e)
+        private void InitialFadeTimer_Tick(object? sender, EventArgs e)
         {
             initialFadeTimer.Stop();
             SetOverlayVisibility(false);
         }
 
-        private void ResizeHandle_MouseDown(object sender, MouseEventArgs e)
+        private void ResizeHandle_MouseDown(object? sender, MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left)
             {
@@ -254,7 +254,7 @@ namespace MediaViewer
             }
         }
 
-        private void ResizeHandle_MouseMove(object sender, MouseEventArgs e)
+        private void ResizeHandle_MouseMove(object? sender, MouseEventArgs e)
         {
             if (!isResizing)
             {
@@ -284,7 +284,7 @@ namespace MediaViewer
             }
         }
 
-        private void ResizeHandle_MouseUp(object sender, MouseEventArgs e)
+        private void ResizeHandle_MouseUp(object? sender, MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left && isResizing)
             {
