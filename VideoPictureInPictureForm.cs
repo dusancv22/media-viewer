@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
+using Rhino;
 
 namespace MediaViewer
 {
@@ -14,8 +15,20 @@ namespace MediaViewer
         [DllImport("user32.dll")]
         public static extern int SendMessage(IntPtr hWnd, int Msg, int wParam, int lParam);
         
+        // Import API for window ordering
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+        
         private const int WM_NCLBUTTONDOWN = 0xA1;
         private const int HT_CAPTION = 0x2;
+        
+        // Window positioning constants
+        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
+        private const uint SWP_NOSIZE = 0x0001;
+        private const uint SWP_NOMOVE = 0x0002;
+        private const uint SWP_NOACTIVATE = 0x0010;
+        private const uint SWP_SHOWWINDOW = 0x0040;
         
         private WebBrowser webBrowser;
         private Button closeButton;
@@ -26,6 +39,8 @@ namespace MediaViewer
         private Size resizeStartSize;
         private const float AspectRatio = 16f / 9f;
         private Timer controlVisibilityTimer;
+        private Timer rhinoActiveCheckTimer;
+        private IntPtr rhinoWindowHandle;
 
         public VideoPictureInPictureForm(string videoHtml)
         {
@@ -33,12 +48,14 @@ namespace MediaViewer
             this.FormBorderStyle = FormBorderStyle.None;
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Size = new Size(400, (int)(400 / AspectRatio));
-            this.TopMost = true;
             this.ShowInTaskbar = false;
             this.MinimumSize = new Size(200, (int)(200 / AspectRatio));
             this.DoubleBuffered = true;
             this.BackColor = Color.FromArgb(50, 50, 50);
             this.Padding = new Padding(2);
+            
+            // Store Rhino's main window handle to track its active state
+            rhinoWindowHandle = RhinoApp.MainWindowHandle();
             
             // Create WebBrowser first to ensure it's at the bottom of the z-order
             webBrowser = new WebBrowser
@@ -138,6 +155,12 @@ namespace MediaViewer
             };
             controlVisibilityTimer.Start();
             
+            // Add Rhino active state check timer
+            rhinoActiveCheckTimer = new Timer();
+            rhinoActiveCheckTimer.Interval = 200; // Check every 200ms
+            rhinoActiveCheckTimer.Tick += CheckRhinoActiveState;
+            rhinoActiveCheckTimer.Start();
+            
             // Add mouse events for control visibility
             this.MouseEnter += (s, e) => UpdateControlVisibility(true);
             this.MouseLeave += (s, e) => UpdateControlVisibility(false);
@@ -157,6 +180,38 @@ namespace MediaViewer
             closeButton.BringToFront();
             resizeHandle.BringToFront();
             dragHandleButton.BringToFront();
+            
+            // Initial z-order setup
+            UpdateWindowZOrder(IsRhinoActive());
+        }
+        
+        private bool IsRhinoActive()
+        {
+            // Get the foreground window and check if it's Rhino
+            IntPtr activatedHandle = PipNativeMethods.GetForegroundWindow();
+            return activatedHandle == rhinoWindowHandle;
+        }
+        
+        private void CheckRhinoActiveState(object sender, EventArgs e)
+        {
+            if (!this.IsDisposed && this.Visible)
+            {
+                UpdateWindowZOrder(IsRhinoActive());
+            }
+        }
+        
+        private void UpdateWindowZOrder(bool isRhinoActive)
+        {
+            if (isRhinoActive)
+            {
+                // When Rhino is active, place our window on top
+                SetWindowPos(this.Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+            }
+            else
+            {
+                // When Rhino is inactive, make our window not topmost
+                SetWindowPos(this.Handle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+            }
         }
         
         private void UpdateControlVisibility(bool visible)
@@ -217,6 +272,12 @@ namespace MediaViewer
                 {
                     controlVisibilityTimer.Stop();
                     controlVisibilityTimer.Dispose();
+                }
+                
+                if (rhinoActiveCheckTimer != null)
+                {
+                    rhinoActiveCheckTimer.Stop();
+                    rhinoActiveCheckTimer.Dispose();
                 }
             }
             base.Dispose(disposing);
@@ -339,5 +400,12 @@ namespace MediaViewer
             
             base.WndProc(ref m);
         }
+    }
+    
+    // Helper class for native methods
+    internal static class PipNativeMethods
+    {
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetForegroundWindow();
     }
 } 

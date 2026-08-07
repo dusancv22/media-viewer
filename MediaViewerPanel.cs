@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Drawing.Drawing2D;
 
 namespace MediaViewer
 {
@@ -16,7 +17,7 @@ namespace MediaViewer
     /// </summary>
     public class MediaViewerPanel : System.Windows.Forms.UserControl
     {
-        private System.Windows.Forms.PictureBox pictureBox;
+        private CustomPictureBox pictureBox;
         private System.Windows.Forms.Button browseButton;
         private System.Windows.Forms.Button browseFolderButton;
         private System.Windows.Forms.Button leftButton;
@@ -34,6 +35,246 @@ namespace MediaViewer
         private TextBox videoUrlTextBox;
         private Label videoUrlLabel;
         private Button pipButton;
+        private Button resetZoomButton;
+
+        // Custom PictureBox with zoom and pan support
+        private class CustomPictureBox : PictureBox
+        {
+            public float Zoom { get; private set; } = 1.0f;
+            public PointF Pan { get; private set; } = new PointF(0, 0);
+            private bool isPanning = false;
+            private Point lastMousePosition;
+            private const float ZoomIncrement = 0.1f;
+            private const float MaxZoom = 5.0f;
+            private const float MinZoom = 0.1f;
+            private Image originalImage = null;
+            
+            public event EventHandler ZoomChanged;
+            
+            public CustomPictureBox()
+            {
+                this.SetStyle(ControlStyles.AllPaintingInWmPaint | 
+                              ControlStyles.OptimizedDoubleBuffer | 
+                              ControlStyles.ResizeRedraw | 
+                              ControlStyles.UserPaint, true);
+                
+                this.MouseWheel += PictureBox_MouseWheel;
+                this.MouseDown += PictureBox_MouseDown;
+                this.MouseMove += PictureBox_MouseMove;
+                this.MouseUp += PictureBox_MouseUp;
+                
+                // Set the picture box mode to normal
+                this.SizeMode = PictureBoxSizeMode.Normal;
+            }
+            
+            // Override setting the image to store the original
+            public new Image Image
+            {
+                get { return base.Image; }
+                set 
+                { 
+                    // Store original image and set the base image
+                    if (originalImage != null && originalImage != base.Image)
+                    {
+                        originalImage.Dispose();
+                    }
+                    originalImage = value;
+                    base.Image = value;
+                    
+                    // Reset zoom when image changes
+                    ResetZoom();
+                }
+            }
+            
+            private void PictureBox_MouseDown(object sender, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left && Zoom > 1.0f)
+                {
+                    isPanning = true;
+                    Cursor = Cursors.Hand;
+                    lastMousePosition = e.Location;
+                }
+            }
+            
+            private void PictureBox_MouseMove(object sender, MouseEventArgs e)
+            {
+                if (isPanning && Zoom > 1.0f)
+                {
+                    // Calculate how much to move
+                    float deltaX = (e.X - lastMousePosition.X);
+                    float deltaY = (e.Y - lastMousePosition.Y);
+                    
+                    // Update the pan position
+                    Pan = new PointF(Pan.X + deltaX, Pan.Y + deltaY);
+                    
+                    // Store current position for next move
+                    lastMousePosition = e.Location;
+                    
+                    // Repaint with the new pan position
+                    Invalidate();
+                }
+            }
+            
+            private void PictureBox_MouseUp(object sender, MouseEventArgs e)
+            {
+                if (isPanning)
+                {
+                    isPanning = false;
+                    Cursor = Cursors.Default;
+                }
+            }
+            
+            private void PictureBox_MouseWheel(object sender, MouseEventArgs e)
+            {
+                if (Image == null) return;
+                
+                // Calculate new zoom level with smaller increments for smoother zooming
+                float zoomDelta = (e.Delta > 0) ? ZoomIncrement : -ZoomIncrement;
+                float newZoom = Math.Max(MinZoom, Math.Min(MaxZoom, Zoom + zoomDelta));
+                
+                // If zoom didn't change, exit
+                if (newZoom == Zoom) return;
+                
+                // Remember the current mouse position relative to the image
+                PointF mousePos = e.Location;
+                
+                // Calculate how much the visible area changes
+                float ratio = newZoom / Zoom;
+                
+                // Adjust pan to keep mouse point steady
+                if (newZoom != 1.0f)
+                {
+                    // Adjust pan to keep the mouse point at the same relative location
+                    float panX = mousePos.X - (mousePos.X - Pan.X) * ratio;
+                    float panY = mousePos.Y - (mousePos.Y - Pan.Y) * ratio;
+                    Pan = new PointF(panX, panY);
+                }
+                else
+                {
+                    // Reset pan at 100% zoom
+                    Pan = new PointF(0, 0);
+                }
+                
+                // Update zoom
+                Zoom = newZoom;
+                
+                // Notify about zoom change
+                ZoomChanged?.Invoke(this, EventArgs.Empty);
+                
+                // Repaint
+                Invalidate();
+            }
+            
+            public void ResetZoom()
+            {
+                Zoom = 1.0f;
+                Pan = new PointF(0, 0);
+                Invalidate();
+                ZoomChanged?.Invoke(this, EventArgs.Empty);
+            }
+            
+            public bool IsZoomed()
+            {
+                return Math.Abs(Zoom - 1.0f) > 0.01f;
+            }
+            
+            protected override void OnPaint(PaintEventArgs pe)
+            {
+                if (Image == null || originalImage == null)
+                {
+                    // Just fill with background color if no image
+                    pe.Graphics.Clear(BackColor);
+                    return;
+                }
+                
+                try
+                {
+                    // Use high quality rendering
+                    pe.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    pe.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    pe.Graphics.SmoothingMode = SmoothingMode.HighQuality;
+                    
+                    // Calculate display rectangle for the image
+                    Rectangle displayRect = CalculateDisplayRectangle();
+                    
+                    if (Math.Abs(Zoom - 1.0f) < 0.01f)
+                    {
+                        // Just draw the image normally when not zoomed
+                        pe.Graphics.DrawImage(originalImage, displayRect);
+                    }
+                    else
+                    {
+                        // Create a temporary scaled version to display
+                        using (Matrix matrix = new Matrix())
+                        {
+                            // Create the transformation
+                            matrix.Translate(Pan.X, Pan.Y); // Apply pan
+                            matrix.Scale(Zoom, Zoom);       // Apply zoom
+                            
+                            // Set the transformation
+                            pe.Graphics.Transform = matrix;
+                            
+                            // Calculate the centered rectangle for the image
+                            float imgWidth = originalImage.Width;
+                            float imgHeight = originalImage.Height;
+                            float x = (Width / Zoom - imgWidth) / 2;
+                            float y = (Height / Zoom - imgHeight) / 2;
+                            
+                            // Draw the image
+                            pe.Graphics.DrawImage(originalImage, x, y, imgWidth, imgHeight);
+                        }
+                    }
+                }
+                catch (Exception)
+                {
+                    // If there's an error, just fill with background color
+                    pe.Graphics.Clear(BackColor);
+                }
+            }
+            
+            private Rectangle CalculateDisplayRectangle()
+            {
+                if (Image == null) return new Rectangle(0, 0, Width, Height);
+                
+                // Calculate the image aspect ratio
+                float imageRatio = (float)Image.Width / Image.Height;
+                float controlRatio = (float)Width / Height;
+                
+                int x, y, width, height;
+                
+                if (imageRatio > controlRatio)
+                {
+                    // Image is wider than control - constrain by width
+                    width = Width;
+                    height = (int)(Width / imageRatio);
+                    x = 0;
+                    y = (Height - height) / 2;
+                }
+                else
+                {
+                    // Image is taller than control - constrain by height
+                    height = Height;
+                    width = (int)(Height * imageRatio);
+                    x = (Width - width) / 2;
+                    y = 0;
+                }
+                
+                return new Rectangle(x, y, width, height);
+            }
+            
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing)
+                {
+                    if (originalImage != null && originalImage != Image)
+                    {
+                        originalImage.Dispose();
+                        originalImage = null;
+                    }
+                }
+                base.Dispose(disposing);
+            }
+        }
 
         public MediaViewerPanel()
         {
@@ -51,13 +292,18 @@ namespace MediaViewer
             };
 
             // Picture Box with light theme
-            pictureBox = new PictureBox
+            pictureBox = new CustomPictureBox
             {
                 Dock = DockStyle.Fill,
-                SizeMode = PictureBoxSizeMode.Zoom,
                 BackColor = Color.FromArgb(233, 235, 239) // Light theme
             };
-
+            
+            // Subscribe to zoom events
+            pictureBox.ZoomChanged += (s, e) => 
+            {
+                resetZoomButton.Visible = pictureBox.IsZoomed();
+            };
+            
             // Browse buttons with light theme
             browseButton = CreateThemedButton("Select Files", true);
             browseButton.Click += BrowseButton_Click;
@@ -151,12 +397,18 @@ namespace MediaViewer
             pipButton.Width = 40;
             pipButton.Click += PipButton_Click;
             
+            // Add reset zoom button
+            resetZoomButton = CreateThemedButton("Reset Zoom", true);
+            resetZoomButton.Width = 100;
+            resetZoomButton.Visible = false;
+            resetZoomButton.Click += (s, e) => pictureBox.ResetZoom();
+            
             // Add controls to form
             Controls.AddRange(new Control[] { pictureBox, webBrowser, bottomPanel, leftButton, rightButton });
             bottomPanel.Controls.AddRange(new Control[] { 
                 browseButton, browseFolderButton, toggleModeButton, 
                 videoUrlLabel, videoUrlTextBox, addVideoButton, 
-                darkThemeButton, lightThemeButton, pipButton 
+                darkThemeButton, lightThemeButton, pipButton, resetZoomButton 
             });
 
             // Position buttons
@@ -193,6 +445,11 @@ namespace MediaViewer
             pipButton.Top = browseButton.Top;
             pipButton.Left = toggleModeButton.Right + 10;
             pipButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            
+            // Position reset zoom button to the left of the PiP button
+            resetZoomButton.Left = pipButton.Left - resetZoomButton.Width - 10;
+            resetZoomButton.Top = browseButton.Top;
+            resetZoomButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             
             // Set initial size
             this.Size = new Size(800, 600);
@@ -289,8 +546,12 @@ namespace MediaViewer
                     {
                         pictureBox.Image.Dispose();
                     }
+                    
                     pictureBox.Image = Image.FromFile(imagePaths[index]);
                     currentImageIndex = index;
+                    
+                    // Reset zoom when loading a new image
+                    pictureBox.ResetZoom();
                 }
                 catch (Exception ex)
                 {
@@ -431,6 +692,11 @@ namespace MediaViewer
             {
                 InitializeWebBrowserBackground();
             }
+            else
+            {
+                // Reset zoom when switching to image mode
+                pictureBox.ResetZoom();
+            }
             
             UpdateModeUI();
             
@@ -512,6 +778,9 @@ namespace MediaViewer
             
             // Position PiP button to the left of the color swatches
             pipButton.Left = darkThemeButton.Left - pipButton.Width - 10;
+            
+            // Position reset zoom button to the left of the PiP button
+            resetZoomButton.Left = pipButton.Left - resetZoomButton.Width - 10;
             
             // Adjust URL textbox width based on available space
             if (isVideoMode)
@@ -657,66 +926,134 @@ namespace MediaViewer
         // Handle PiP button click
         private void PipButton_Click(object sender, EventArgs e)
         {
-            if (isVideoMode)
+            try
             {
-                // For video mode, get the current HTML
-                if (!string.IsNullOrEmpty(videoUrlTextBox.Text))
+                if (isVideoMode)
                 {
-                    string videoId = ExtractVideoId(videoUrlTextBox.Text);
-                    if (!string.IsNullOrEmpty(videoId))
+                    // For video mode, check if video URL is valid
+                    if (string.IsNullOrEmpty(videoUrlTextBox?.Text))
                     {
-                        Color panelColor = this.BackColor;
-                        string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
-                        
-                        // Updated HTML for PiP window
-                        string html = $@"
-                            <!DOCTYPE html>
-                            <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
-                            <head>
-                                <style>
-                                    html, body {{
-                                        margin: 0;
-                                        padding: 0;
-                                        background-color: {backgroundColor};
-                                        overflow: hidden;
-                                        width: 100%;
-                                        height: 100%;
-                                    }}
-                                    iframe {{
-                                        position: absolute;
-                                        top: 0;
-                                        left: 0;
-                                        width: 100%;
-                                        height: 100%;
-                                        border: none;
-                                    }}
-                                </style>
-                            </head>
-                            <body>
-                                <iframe 
-                                    src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&controls=1&disablekb=1'
-                                    frameborder='0'
-                                    allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
-                                    allowfullscreen>
-                                </iframe>
-                            </body>
-                            </html>";
-                        
+                        MessageBox.Show("Please enter a valid YouTube URL first.", "Missing Video", 
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    
+                    string videoId = ExtractVideoId(videoUrlTextBox.Text);
+                    if (string.IsNullOrEmpty(videoId))
+                    {
+                        MessageBox.Show("Could not extract a valid YouTube video ID from the URL.", 
+                            "Invalid URL", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    
+                    Color panelColor = this.BackColor;
+                    string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
+                    
+                    // Updated HTML for PiP window
+                    string html = $@"
+                        <!DOCTYPE html>
+                        <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
+                        <head>
+                            <style>
+                                html, body {{
+                                    margin: 0;
+                                    padding: 0;
+                                    background-color: {backgroundColor};
+                                    overflow: hidden;
+                                    width: 100%;
+                                    height: 100%;
+                                }}
+                                iframe {{
+                                    position: absolute;
+                                    top: 0;
+                                    left: 0;
+                                    width: 100%;
+                                    height: 100%;
+                                    border: none;
+                                }}
+                            </style>
+                        </head>
+                        <body>
+                            <iframe 
+                                src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&controls=1&disablekb=1'
+                                frameborder='0'
+                                allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
+                                allowfullscreen>
+                            </iframe>
+                        </body>
+                        </html>";
+                    
+                    // Create and show PiP window with error handling
+                    try 
+                    {
                         var pipForm = new VideoPictureInPictureForm(html);
-                        pipForm.Show();
+                        if (pipForm != null)
+                        {
+                            pipForm.Show();
+                        }
+                        else
+                        {
+                            throw new Exception("Failed to create video PiP window");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Error creating video PiP window: {ex.Message}", 
+                            "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+                else
+                {
+                    // For image mode, validate image is loaded and paths exist
+                    if (pictureBox?.Image == null)
+                    {
+                        MessageBox.Show("Please load an image first.", "No Image", 
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    
+                    if (imagePaths == null || imagePaths.Count == 0 || currentImageIndex < 0 || currentImageIndex >= imagePaths.Count)
+                    {
+                        MessageBox.Show("Invalid image selection or missing image paths.", 
+                            "Image Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    
+                    // Verify current image path exists
+                    string currentPath = imagePaths[currentImageIndex];
+                    if (string.IsNullOrEmpty(currentPath) || !System.IO.File.Exists(currentPath))
+                    {
+                        MessageBox.Show($"The image file no longer exists: {currentPath}", 
+                            "File Missing", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    
+                    // Create image PiP window with error handling
+                    try
+                    {
+                        // Make a copy of the paths list to avoid reference issues
+                        List<string> pathsCopy = new List<string>(imagePaths);
+                        var pipForm = new ImagePictureInPictureForm(pathsCopy, currentImageIndex);
+                        if (pipForm != null)
+                        {
+                            pipForm.Show();
+                        }
+                        else
+                        {
+                            throw new Exception("Failed to create image PiP window");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Error creating image PiP window: {ex.Message}", 
+                            "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
             }
-            else
+            catch (Exception ex)
             {
-                // For image mode, get the current image
-                if (pictureBox.Image != null && imagePaths.Count > 0)
-                {
-                    // Create a copy of the image to avoid disposal issues
-                    Image imageCopy = new Bitmap(pictureBox.Image);
-                    var pipForm = new ImagePictureInPictureForm(imageCopy, imagePaths, currentImageIndex);
-                    pipForm.Show();
-                }
+                MessageBox.Show($"Error opening PiP window: {ex.Message}", 
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

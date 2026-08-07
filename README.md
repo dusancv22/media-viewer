@@ -1,0 +1,93 @@
+# Media Viewer for Rhino
+
+Media Viewer is a Windows Rhino plugin that provides a dockable panel for viewing local images and embedded YouTube videos. It also includes image and video picture-in-picture windows.
+
+## Current Status
+
+The repository is undergoing a stabilization and modernization pass. The current implementation is a functional development baseline, not a production-ready release.
+
+Known areas under active improvement include image ownership, zoom behavior, YouTube browser hosting, picture-in-picture window integration, target frameworks, responsive layout, automated testing, and Yak packaging. The complete roadmap is maintained in [PLUGIN_IMPROVEMENT_PLAN.md](PLUGIN_IMPROVEMENT_PLAN.md).
+
+## Features in the Development Baseline
+
+- Select one or more image files.
+- Load supported images from a folder.
+- Navigate between selected images.
+- Light and dark viewer themes.
+- Image zoom and pan controls.
+- YouTube URL playback.
+- Image and video picture-in-picture windows.
+- Rhino panel and plugin icons.
+
+## Prerequisites
+
+- Windows 10 or later.
+- Rhino 8 for Windows.
+- Visual Studio 2022 or a compatible .NET SDK.
+- .NET Framework 4.8 developer targeting pack.
+
+The Phase 0 baseline was verified with:
+
+- Rhino `8.33.26188.13001`.
+- .NET SDK `9.0.101`.
+
+## Build
+
+Restore and build both configured targets:
+
+```powershell
+dotnet restore MediaViewer.csproj
+dotnet build MediaViewer.csproj --configuration Debug
+```
+
+Create a release build:
+
+```powershell
+dotnet build MediaViewer.csproj --configuration Release
+```
+
+The current project produces Rhino plugin assemblies under:
+
+- `bin/Debug/net48/`
+- `bin/Debug/net7.0-windows/`
+- `bin/Release/net48/`
+- `bin/Release/net7.0-windows/`
+
+The `net7.0-windows` target is scheduled to move to a supported Rhino 8 target during the modernization work.
+
+## Run in Rhino
+
+Visual Studio launch profiles are available for Rhino 8's .NET and .NET Framework runtimes. Equivalent command-line launches are:
+
+```powershell
+& "C:\Program Files\Rhino 8\System\Rhino.exe" /netcore
+& "C:\Program Files\Rhino 8\System\Rhino.exe" /netfx
+```
+
+After the plugin is loaded, run the `MediaViewer` Rhino command to show or hide the panel.
+
+## Compatibility Check
+
+Rhino's compatibility scanner can validate the release assembly:
+
+```powershell
+& "C:\Program Files\Rhino 8\System\netcore\compat.exe" `
+  -q --check-system-assemblies `
+  "bin\Release\net7.0-windows\MediaViewer.rhp"
+```
+
+## Packaging
+
+Yak package generation is currently blocked by known `manifest.yml` problems. Do not publish the current package metadata as a release. Packaging repair and repeatable multi-target staging are tracked in Phase 9 of the improvement plan.
+
+## Development Workflow
+
+1. Follow the phases in `PLUGIN_IMPROVEMENT_PLAN.md`.
+2. Keep each functional commit buildable and narrowly scoped.
+3. Add automated tests when extracting testable logic or fixing regressions.
+4. Run both target builds after each material change.
+5. Complete the documented Rhino smoke-test matrix before publishing.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
