@@ -7,17 +7,19 @@
     <UseWindowsForms>true</UseWindowsForms>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <TargetExt>.rhp</TargetExt>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <Deterministic>true</Deterministic>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   
   <PropertyGroup>
     <!-- Specifies information for Assembly and Yak -->
     <Version>1.0.1</Version>
     <Title>Media Viewer</Title>
+    <Product>Media Viewer</Product>
     <Company>How to Rhino</Company>
+    <Copyright>Copyright © 2024 How to Rhino</Copyright>
     <Description>Media Viewer is a plugin for Rhino that allows you to view images and YouTube videos directly within Rhino's interface used as a Rhino panel.</Description>
   </PropertyGroup>
   
@@ -27,11 +29,8 @@
   </ItemGroup>
   
   <ItemGroup>
-    <EmbeddedResource Include="Resources\plugin-utility16.ico">
-      <LogicalName>MediaViewer.Resources.plugin-utility16.ico</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\plugin-utility24.ico">
-      <LogicalName>MediaViewer.Resources.plugin-utility24.ico</LogicalName>
+    <EmbeddedResource Include="EmbeddedResources\plugin-utility.ico">
+      <LogicalName>MediaViewer.Resources.plugin-utility.ico</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 

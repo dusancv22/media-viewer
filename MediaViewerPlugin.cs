@@ -23,7 +23,7 @@ namespace MediaViewer
             try
             {
                 var panelType = typeof(MediaViewerPanelHost);
-                panelIcon = LoadEmbeddedIcon("MediaViewer.Resources.plugin-utility16.ico");
+                panelIcon = LoadEmbeddedIcon("MediaViewer.Resources.plugin-utility.ico");
                 Rhino.UI.Panels.RegisterPanel(
                     this,
                     panelType,

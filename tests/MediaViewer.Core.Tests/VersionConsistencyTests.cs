@@ -1,6 +1,5 @@
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
@@ -9,7 +8,7 @@ namespace MediaViewer.Core.Tests
     public class VersionConsistencyTests
     {
         [Fact]
-        public void Project_assembly_and_manifest_versions_match()
+        public void Project_is_the_single_version_source_for_assembly_and_manifest()
         {
             string repositoryFiles = Path.Combine(System.AppContext.BaseDirectory, "Repository");
             string projectVersion = XDocument
@@ -19,13 +18,6 @@ namespace MediaViewer.Core.Tests
                 .Value;
 
             string assemblyInfo = File.ReadAllText(Path.Combine(repositoryFiles, "AssemblyInfo.cs"));
-            string assemblyVersion = Regex.Match(
-                assemblyInfo,
-                @"AssemblyVersion\(""([^""]+)""\)").Groups[1].Value;
-            string assemblyFileVersion = Regex.Match(
-                assemblyInfo,
-                @"AssemblyFileVersion\(""([^""]+)""\)").Groups[1].Value;
-
             string manifestVersion = File
                 .ReadLines(Path.Combine(repositoryFiles, "manifest.yml"))
                 .Select(line => line.Trim())
@@ -33,9 +25,23 @@ namespace MediaViewer.Core.Tests
                 .Select(line => line.Substring("version:".Length).Trim())
                 .Single();
 
-            Assert.Equal(projectVersion, assemblyVersion);
-            Assert.Equal(projectVersion, assemblyFileVersion);
-            Assert.Equal(projectVersion, manifestVersion);
+            Assert.Equal("1.0.1", projectVersion);
+            Assert.DoesNotContain("AssemblyVersion", assemblyInfo);
+            Assert.DoesNotContain("AssemblyFileVersion", assemblyInfo);
+            Assert.Equal("$version", manifestVersion);
+        }
+
+        [Fact]
+        public void Manifest_uses_supported_local_metadata_only()
+        {
+            string repositoryFiles = Path.Combine(System.AppContext.BaseDirectory, "Repository");
+            string manifest = File.ReadAllText(Path.Combine(repositoryFiles, "manifest.yml"));
+
+            Assert.Contains("icon: icon.png", manifest);
+            Assert.DoesNotContain("dependencies:", manifest);
+            Assert.DoesNotContain("platform:", manifest);
+            Assert.DoesNotContain("icon: http", manifest);
+            Assert.True(File.Exists(Path.Combine(repositoryFiles, "icon.png")));
         }
     }
 }

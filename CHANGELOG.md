@@ -25,6 +25,8 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Automated metadata checks for stable, distinct plugin/panel IDs and the intended system-wide panel registration.
 - Responsive, DPI-scaled toolbar layouts with media context, tooltips, and accessible control names.
 - Nullable reference analysis across production and test code.
+- A repeatable multi-target Yak packaging script with archive validation and SHA-256 output.
+- A purpose-specific Media Viewer icon for Rhino and Package Manager.
 
 #### Changed
 
@@ -51,6 +53,8 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Main image viewing supports Left/Right navigation, +/- zoom, 0-to-fit, and Ctrl+O/Ctrl+Shift+O open shortcuts.
 - The primary Rhino 8 target moved from unsupported `net7.0-windows` to `net8.0-windows`; `net48` remains for Rhino 8's optional compatibility runtime.
 - RhinoCommon moved to stable `8.32.26160.13001` and WebView2 to stable `1.0.4078.44`.
+- Project metadata is now the single version source for generated assembly attributes and Yak's `$version` expansion.
+- Yak metadata now describes both image and YouTube functionality and uses a bundled icon.
 
 #### Fixed
 
@@ -68,10 +72,10 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Selecting an empty or unreadable folder now preserves the current image selection and reports the problem clearly.
 - Removed WPF project references, unused plugin/command singleton members, stale imports, and legacy generated resource wrappers.
 - Release outputs no longer carry unused WPF, XML documentation, .NET 9 compatibility assemblies, or copied icon folders.
+- Removed the invalid Grasshopper dependency, unsupported manifest platform object, placeholder phone number, and duplicate single-size icons.
 
 #### Known issues
 
-- Yak package generation fails with the current manifest.
 - WebView2 playback still requires interactive smoke testing inside Rhino.
 - Rhino-owned PiP behavior still requires interactive testing with dialogs, floating panels, and multiple monitors.
 - High-DPI and narrow-panel behavior still requires interactive Rhino smoke testing.

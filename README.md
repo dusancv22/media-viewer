@@ -6,9 +6,7 @@ The panel is application-wide: changing Rhino documents keeps the same viewer se
 
 ## Current Status
 
-The repository is undergoing a stabilization and modernization pass. The current implementation is a functional development baseline, not a production-ready release.
-
-Known areas under active improvement include image ownership, zoom behavior, YouTube browser hosting, picture-in-picture window integration, target frameworks, responsive layout, automated testing, and Yak packaging. The complete roadmap is maintained in [PLUGIN_IMPROVEMENT_PLAN.md](PLUGIN_IMPROVEMENT_PLAN.md).
+The implementation has completed its stabilization, UI, runtime, and packaging phases. Automated release checks and the documented interactive Rhino smoke-test pass remain before publication. The complete roadmap is maintained in [PLUGIN_IMPROVEMENT_PLAN.md](PLUGIN_IMPROVEMENT_PLAN.md).
 
 ## Features in the Development Baseline
 
@@ -26,7 +24,7 @@ Known areas under active improvement include image ownership, zoom behavior, You
 ## Prerequisites
 
 - Windows 10 or later.
-- Rhino 8 for Windows.
+- Rhino 8.32 or later for Windows.
 - Visual Studio 2022 or a compatible .NET SDK.
 - .NET 8 SDK.
 - .NET Framework 4.8 developer targeting pack.
@@ -92,7 +90,15 @@ Rhino's compatibility scanner can validate the release assembly:
 
 ## Packaging
 
-Yak package generation is currently blocked by known `manifest.yml` problems. Do not publish the current package metadata as a release. Packaging repair and repeatable multi-target staging are tracked in Phase 9 of the improvement plan.
+Build, stage, validate, and checksum the multi-target Windows package:
+
+```powershell
+& .\scripts\build-package.ps1
+```
+
+The script uses Rhino 8's bundled Yak executable by default and writes generated files under `artifacts/`. The package contains `net48/` and `net8.0/` plug-in layouts, a local Package Manager icon, the license, and this README. Pass `-SkipBuild` to package already-verified release outputs or `-YakPath` for a non-default Rhino installation.
+
+Because the project references RhinoCommon 8.32, Yak correctly tags the package for Rhino 8.32 or later on Windows.
 
 ## Development Workflow
 

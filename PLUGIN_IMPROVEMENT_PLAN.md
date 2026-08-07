@@ -38,7 +38,7 @@ As of August 7, 2026:
 | Phase 6: Clarify Rhino panel lifecycle | Complete | 2026-08-07 | Registered an explicit system panel, removed the stale singleton/document constructor, and separated plugin/panel IDs |
 | Phase 7: Responsive and native-looking UI | Complete | 2026-08-07 | Added DPI-aware responsive layouts, Rhino theme integration, accessible labels/tooltips, context status, and keyboard actions |
 | Phase 8: Framework and dependency modernization | Complete | 2026-08-07 | Moved to net8/net48, aligned stable RhinoCommon/WebView2 packages, enabled nullable analysis, and removed all release-build warnings |
-| Phase 9: Packaging and metadata repair | Not started |  |  |
+| Phase 9: Packaging and metadata repair | Complete | 2026-08-07 | Repaired Yak metadata, consolidated icons, centralized version metadata, and added validated multi-target packaging with SHA-256 output |
 | Phase 10: Automation and release readiness | Not started |  |  |
 
 ## Guiding Principles
@@ -397,3 +397,6 @@ Record decisions here as implementation proceeds.
 | 2026-08-07 | Target `net8.0-windows` plus `net48` for Rhino 8 | Rhino 8.20+ defaults to .NET 8, while Rhino 8 on Windows still offers an optional .NET Framework fallback | Modern users get the supported LTS runtime; one compatibility build remains without carrying .NET 7 warnings |
 | 2026-08-07 | Defer `net10.0-windows` until Rhino 9 is in scope | The current release and smoke-test matrix target Rhino 8, and Rhino 9 has a separate runtime/support lifecycle | The project stays focused on two verified Rhino 8 distributions; Rhino 9 support will be a deliberate later release |
 | 2026-08-07 | Load the panel icon directly from the existing embedded resource | The generated `.resx` wrapper required `System.Resources.Extensions` and several transitive compatibility assemblies in `net48` | Both release targets now contain only the plugin, WebView2 host assemblies/loaders, and normal build metadata |
+| 2026-08-07 | Use the project version as the single release version source | SDK-generated assembly attributes and Yak's `$version` expansion remove two manually synchronized copies | Changing `<Version>` updates assembly and package metadata; automated tests and archive validation guard the pipeline |
+| 2026-08-07 | Replace the generic hammer artwork with one Media Viewer icon source | Package Manager requires a bundled PNG/JPEG and the old three ICO files were duplicated and unrelated to the feature | A transparent 64-pixel PNG ships with Yak and one multi-size ICO serves Rhino's plugin and panel metadata |
+| 2026-08-07 | Let Yak infer the Rhino 8.32 Windows distribution | The stable RhinoCommon reference is 8.32 and a lower compatibility claim would not be verified by the referenced SDK | Packages are tagged `rh8_32-win`; broader Rhino 8 support requires a deliberate lower-SDK compatibility release |
