@@ -19,7 +19,8 @@ namespace MediaViewer
 
             videoPlayer = new YouTubePlayerControl
             {
-                Dock = DockStyle.Fill
+                Dock = DockStyle.Fill,
+                AccessibleName = "Picture-in-picture YouTube player"
             };
             videoPlayer.SetTheme(
                 backgroundColor,
@@ -41,6 +42,7 @@ namespace MediaViewer
             };
             dragHandleButton.FlatAppearance.BorderSize = 0;
             dragHandleButton.MouseDown += (sender, args) => BeginWindowDrag(args);
+            SetToolTip(dragHandleButton, "Drag to move the window");
 
             Controls.Add(videoPlayer);
             Controls.Add(dragHandleButton);

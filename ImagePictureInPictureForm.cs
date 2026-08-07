@@ -34,7 +34,8 @@ namespace MediaViewer
             pictureBox = new ZoomableImageControl
             {
                 Dock = DockStyle.Fill,
-                BackColor = BackColor
+                BackColor = BackColor,
+                AccessibleName = "Picture-in-picture image viewer"
             };
             pictureBox.MouseDown += PictureBox_MouseDown;
             pictureBox.ZoomChanged += PictureBox_ZoomChanged;
@@ -50,6 +51,9 @@ namespace MediaViewer
             dragHandleButton.Location = new Point(6, 6);
             dragHandleButton.Cursor = Cursors.SizeAll;
             dragHandleButton.MouseDown += (sender, args) => BeginWindowDrag(args);
+            SetToolTip(dragHandleButton, "Drag to move the window");
+            SetToolTip(leftButton, "Previous image (Left Arrow)");
+            SetToolTip(rightButton, "Next image (Right Arrow)");
 
             zoomTrackBar = new TrackBar
             {
@@ -70,11 +74,13 @@ namespace MediaViewer
             };
             zoomTrackBar.ValueChanged += (sender, args) =>
                 pictureBox.SetZoom(zoomTrackBar.Value / 100f);
+            SetToolTip(zoomTrackBar, "Adjust image zoom (+/-)");
 
             resetZoomButton = CreateOverlayButton("Fit", "Reset image to fit");
             resetZoomButton.Size = new Size(36, 24);
             resetZoomButton.Anchor = AnchorStyles.Bottom;
             resetZoomButton.Click += (sender, args) => pictureBox.ResetZoom();
+            SetToolTip(resetZoomButton, "Reset zoom and fit the image (0)");
 
             Controls.Add(pictureBox);
             Controls.Add(leftButton);

@@ -1,631 +1,743 @@
 using System;
-using System.Drawing;
-using System.Windows.Forms;
-using System.Runtime.InteropServices;
-using Rhino;
-using Rhino.UI;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 using MediaViewer.Core;
+using Rhino;
+using Rhino.ApplicationSettings;
 
 namespace MediaViewer
 {
-    /// <summary>
-    /// This is the user control that represents our panel.
-    /// </summary>
-    public class MediaViewerPanel : System.Windows.Forms.UserControl
+    public class MediaViewerPanel : UserControl
     {
-        private ZoomableImageControl pictureBox;
-        private System.Windows.Forms.Button browseButton;
-        private System.Windows.Forms.Button browseFolderButton;
-        private System.Windows.Forms.Button leftButton;
-        private System.Windows.Forms.Button rightButton;
         private readonly ImageCatalog imageCatalog = new ImageCatalog();
-        private Panel bottomPanel;
-        private Button darkThemeButton;
-        private Button lightThemeButton;
-        private Button toggleModeButton;
-        private Button addVideoButton;
-        private bool isVideoMode = false;
-        private YouTubePlayerControl videoPlayer;
-        private TextBox videoUrlTextBox;
-        private Label videoUrlLabel;
-        private Button pipButton;
-        private Button resetZoomButton;
+        private readonly ZoomableImageControl pictureBox;
+        private readonly YouTubePlayerControl videoPlayer;
+        private readonly Button browseButton;
+        private readonly Button browseFolderButton;
+        private readonly Button leftButton;
+        private readonly Button rightButton;
+        private readonly Button toggleModeButton;
+        private readonly Button addVideoButton;
+        private readonly Button pipButton;
+        private readonly Button resetZoomButton;
+        private readonly TextBox videoUrlTextBox;
+        private readonly Label videoUrlLabel;
+        private readonly Label statusLabel;
+        private readonly TableLayoutPanel toolbar;
+        private readonly FlowLayoutPanel imageActionsPanel;
+        private readonly TableLayoutPanel videoActionsPanel;
+        private readonly ToolTip toolTip;
+        private bool isVideoMode;
+        private bool navigationHover;
 
         public MediaViewerPanel()
         {
-            InitializeComponents();
-        }
+            AutoScaleMode = AutoScaleMode.Dpi;
+            MinimumSize = new Size(340, 240);
+            AccessibleName = "Media Viewer";
 
-        private void InitializeComponents()
-        {
-            BackColor = Color.FromArgb(233, 235, 239);
-
-            // Create bottom panel with light theme initially
-            bottomPanel = new Panel
+            toolTip = new ToolTip
             {
-                Dock = DockStyle.Bottom,
-                Height = 40,
-                BackColor = Color.FromArgb(233, 235, 239) // Light theme
+                AutoPopDelay = 6000,
+                InitialDelay = 400,
+                ReshowDelay = 100,
+                ShowAlways = true
             };
 
-            // Picture Box with light theme
             pictureBox = new ZoomableImageControl
             {
                 Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(233, 235, 239) // Light theme
+                AccessibleName = "Image viewer"
             };
-            
-            // Subscribe to zoom events
-            pictureBox.ZoomChanged += (s, e) => 
-            {
-                resetZoomButton.Visible = pictureBox.IsZoomed;
-            };
-            
-            // Browse buttons with light theme
-            browseButton = CreateThemedButton("Select Files", true);
-            browseButton.Click += BrowseButton_Click;
+            pictureBox.ZoomChanged += PictureBox_ZoomChanged;
+            pictureBox.MouseEnter += NavigationControl_MouseEnter;
+            pictureBox.MouseLeave += NavigationControl_MouseLeave;
 
-            browseFolderButton = CreateThemedButton("Select Folder", true);
-            browseFolderButton.Click += BrowseFolderButton_Click;
-            
             videoPlayer = new YouTubePlayerControl
             {
                 Dock = DockStyle.Fill,
-                Visible = false
+                Visible = false,
+                AccessibleName = "YouTube player"
             };
-            videoPlayer.SetTheme(BackColor, Color.Black);
 
-            // Add toggle mode button
-            toggleModeButton = CreateThemedButton("Switch to Video", true);
-            toggleModeButton.Width = 120;
+            browseButton = CreateButton("Open Files");
+            browseButton.AccessibleName = "Open image files";
+            browseButton.Click += BrowseButton_Click;
+            toolTip.SetToolTip(browseButton, "Choose one or more image files (Ctrl+O)");
+
+            browseFolderButton = CreateButton("Open Folder");
+            browseFolderButton.AccessibleName = "Open image folder";
+            browseFolderButton.Click += BrowseFolderButton_Click;
+            toolTip.SetToolTip(browseFolderButton, "Load supported images from a folder (Ctrl+Shift+O)");
+
+            toggleModeButton = CreateButton("View Videos");
+            toggleModeButton.AccessibleName = "Switch between image and video modes";
             toggleModeButton.Click += ToggleModeButton_Click;
+            toolTip.SetToolTip(toggleModeButton, "Switch between image and YouTube viewing");
 
-            // Replace Add Video button with URL input field and label
+            addVideoButton = CreateButton("Load Video");
+            addVideoButton.AccessibleName = "Load YouTube video";
+            addVideoButton.Click += async (sender, args) => await LoadVideoFromTextBoxAsync();
+            toolTip.SetToolTip(addVideoButton, "Load the entered YouTube URL");
+
+            pipButton = CreateButton("Open in Window");
+            pipButton.AccessibleName = "Open current media in a separate window";
+            pipButton.Click += PipButton_Click;
+            toolTip.SetToolTip(pipButton, "Open the current image or video in a Rhino-owned window");
+
+            resetZoomButton = CreateButton("Fit Image");
+            resetZoomButton.AccessibleName = "Reset image zoom to fit";
+            resetZoomButton.Visible = false;
+            resetZoomButton.Click += (sender, args) => pictureBox.ResetZoom();
+            toolTip.SetToolTip(resetZoomButton, "Reset zoom and fit the image (0)");
+
+            leftButton = CreateNavigationButton("◀", "Previous image");
+            leftButton.Click += PrevButton_Click;
+            leftButton.MouseEnter += NavigationControl_MouseEnter;
+            leftButton.MouseLeave += NavigationControl_MouseLeave;
+            toolTip.SetToolTip(leftButton, "Previous image (Left Arrow)");
+
+            rightButton = CreateNavigationButton("▶", "Next image");
+            rightButton.Click += NextButton_Click;
+            rightButton.MouseEnter += NavigationControl_MouseEnter;
+            rightButton.MouseLeave += NavigationControl_MouseLeave;
+            toolTip.SetToolTip(rightButton, "Next image (Right Arrow)");
+
             videoUrlLabel = new Label
             {
-                Text = "YouTube URL:",
+                Text = "YouTube URL",
                 AutoSize = true,
-                Visible = false,
-                ForeColor = Color.Black
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(0, 6, 6, 6)
             };
-            
+
             videoUrlTextBox = new TextBox
             {
-                Width = 250,
-                Height = 23,
-                Visible = false
+                AccessibleName = "YouTube URL",
+                Dock = DockStyle.Fill,
+                MinimumSize = new Size(100, 0),
+                Margin = new Padding(0, 4, 6, 4)
             };
-            videoUrlTextBox.KeyDown += async (s, e) => {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    e.SuppressKeyPress = true;
-                    await LoadVideoFromTextBoxAsync();
-                }
-            };
-            
-            addVideoButton = CreateThemedButton("Load Video", true);
-            addVideoButton.Width = 90;
-            addVideoButton.Visible = false;
-            addVideoButton.Click += async (s, e) => await LoadVideoFromTextBoxAsync();
-            
-            // Navigation Buttons with light theme
-            leftButton = CreateThemedButton("◀", true);
-            leftButton.Font = new Font("Segoe UI", 16);
-            leftButton.Width = leftButton.Height = 40;
-            leftButton.Visible = false;
-            leftButton.Click += PrevButton_Click;
+            videoUrlTextBox.KeyDown += VideoUrlTextBox_KeyDown;
+            toolTip.SetToolTip(videoUrlTextBox, "Paste a YouTube URL or an 11-character video ID");
 
-            rightButton = CreateThemedButton("▶", true);
-            rightButton.Font = new Font("Segoe UI", 16);
-            rightButton.Width = rightButton.Height = 40;
-            rightButton.Visible = false;
-            rightButton.Click += NextButton_Click;
-
-            // Create color swatch buttons
-            darkThemeButton = new Button
+            statusLabel = new Label
             {
-                Width = 20,
-                Height = 20,
-                BackColor = Color.FromArgb(50, 50, 50),
-                FlatStyle = FlatStyle.Flat,
-                Cursor = Cursors.Hand
+                AccessibleName = "Current media status",
+                AutoEllipsis = true,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(0, 4, 8, 4)
             };
-            darkThemeButton.FlatAppearance.BorderColor = Color.Gray;
-            darkThemeButton.Click += (s, e) => ChangeTheme(false);
 
-            lightThemeButton = new Button
+            imageActionsPanel = CreateFlowPanel();
+            imageActionsPanel.Controls.Add(browseButton);
+            imageActionsPanel.Controls.Add(browseFolderButton);
+
+            videoActionsPanel = new TableLayoutPanel
             {
-                Width = 20,
-                Height = 20,
-                BackColor = Color.FromArgb(233, 235, 239),
-                FlatStyle = FlatStyle.Flat,
-                Cursor = Cursors.Hand
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 3,
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                Padding = Padding.Empty
             };
-            lightThemeButton.FlatAppearance.BorderColor = Color.Gray;
-            lightThemeButton.Click += (s, e) => ChangeTheme(true);
+            videoActionsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            videoActionsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            videoActionsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            videoActionsPanel.Controls.Add(videoUrlLabel, 0, 0);
+            videoActionsPanel.Controls.Add(videoUrlTextBox, 1, 0);
+            videoActionsPanel.Controls.Add(addVideoButton, 2, 0);
+            videoActionsPanel.Visible = false;
 
-            // Add Picture-in-Picture button
-            pipButton = CreateThemedButton("PiP", true);
-            pipButton.Width = 40;
-            pipButton.Click += PipButton_Click;
-            
-            // Add reset zoom button
-            resetZoomButton = CreateThemedButton("Reset Zoom", true);
-            resetZoomButton.Width = 100;
-            resetZoomButton.Visible = false;
-            resetZoomButton.Click += (s, e) => pictureBox.ResetZoom();
-            
-            // Add controls to form
-            Controls.AddRange(new Control[] { pictureBox, videoPlayer, bottomPanel, leftButton, rightButton });
-            bottomPanel.Controls.AddRange(new Control[] { 
-                browseButton, browseFolderButton, toggleModeButton, 
-                videoUrlLabel, videoUrlTextBox, addVideoButton, 
-                darkThemeButton, lightThemeButton, pipButton, resetZoomButton 
-            });
+            FlowLayoutPanel utilityActionsPanel = CreateFlowPanel();
+            utilityActionsPanel.WrapContents = true;
+            utilityActionsPanel.Controls.Add(resetZoomButton);
+            utilityActionsPanel.Controls.Add(pipButton);
+            utilityActionsPanel.Controls.Add(toggleModeButton);
 
-            // Position buttons
-            browseButton.Left = 5;
-            browseButton.Top = (bottomPanel.Height - browseButton.Height) / 2;
-            browseFolderButton.Left = browseButton.Right + 5;
-            browseFolderButton.Top = browseButton.Top;
-            toggleModeButton.Left = browseFolderButton.Right + 5;
-            toggleModeButton.Top = browseButton.Top;
-            
-            // Position URL input elements - align to left
-            videoUrlLabel.Left = 5; // Start from the left edge
-            videoUrlLabel.Top = (bottomPanel.Height - videoUrlLabel.Height) / 2;
-            videoUrlLabel.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            
-            videoUrlTextBox.Left = videoUrlLabel.Right + 5;
-            videoUrlTextBox.Top = (bottomPanel.Height - videoUrlTextBox.Height) / 2;
-            videoUrlTextBox.Width = 200;
-            videoUrlTextBox.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            
-            addVideoButton.Left = videoUrlTextBox.Right + 5;
-            addVideoButton.Top = browseButton.Top;
-            addVideoButton.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            
-            // Position the color swatches at the right edge
-            darkThemeButton.Top = (bottomPanel.Height - darkThemeButton.Height) / 2;
-            lightThemeButton.Top = (bottomPanel.Height - lightThemeButton.Height) / 2;
-            darkThemeButton.Left = bottomPanel.Width - darkThemeButton.Width - lightThemeButton.Width - 10;
-            lightThemeButton.Left = bottomPanel.Width - lightThemeButton.Width - 5;
-            darkThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Top;
-            lightThemeButton.Anchor = AnchorStyles.Right | AnchorStyles.Top;
-            
-            // Position PiP button between toggle button and color swatches
-            pipButton.Top = browseButton.Top;
-            pipButton.Left = toggleModeButton.Right + 10;
-            pipButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            
-            // Position reset zoom button to the left of the PiP button
-            resetZoomButton.Left = pipButton.Left - resetZoomButton.Width - 10;
-            resetZoomButton.Top = browseButton.Top;
-            resetZoomButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            
-            // Set initial size
-            this.Size = new Size(800, 600);
-            PositionNavigationButtons();
+            var utilityRow = new TableLayoutPanel
+            {
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 2,
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                Padding = Padding.Empty
+            };
+            utilityRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            utilityRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            utilityRow.Controls.Add(statusLabel, 0, 0);
+            utilityRow.Controls.Add(utilityActionsPanel, 1, 0);
 
-            // Initialize arrows as invisible
-            leftButton.Visible = false;
-            rightButton.Visible = false;
+            toolbar = new TableLayoutPanel
+            {
+                AccessibleName = "Media Viewer toolbar",
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 1,
+                RowCount = 3,
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                Padding = new Padding(6, 4, 6, 4)
+            };
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            toolbar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            toolbar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            toolbar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            toolbar.Controls.Add(imageActionsPanel, 0, 0);
+            toolbar.Controls.Add(videoActionsPanel, 0, 1);
+            toolbar.Controls.Add(utilityRow, 0, 2);
 
-            // Add mouse events to pictureBox and arrows
-            pictureBox.MouseEnter += Control_MouseEnter;
-            pictureBox.MouseLeave += Control_MouseLeave;
-            leftButton.MouseEnter += Control_MouseEnter;
-            leftButton.MouseLeave += Control_MouseLeave;
-            rightButton.MouseEnter += Control_MouseEnter;
-            rightButton.MouseLeave += Control_MouseLeave;
+            var contentPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                AccessibleName = "Media content"
+            };
+            contentPanel.Controls.Add(pictureBox);
+            contentPanel.Controls.Add(videoPlayer);
+            contentPanel.Controls.Add(leftButton);
+            contentPanel.Controls.Add(rightButton);
+            contentPanel.Resize += (sender, args) => PositionNavigationButtons();
+
+            var rootLayout = new TableLayoutPanel
+            {
+                ColumnCount = 1,
+                RowCount = 2,
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                Padding = Padding.Empty
+            };
+            rootLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            rootLayout.Controls.Add(contentPanel, 0, 0);
+            rootLayout.Controls.Add(toolbar, 0, 1);
+            Controls.Add(rootLayout);
+
+            Size = new Size(800, 600);
+            RhinoApp.AppSettingsChanged += RhinoApp_AppSettingsChanged;
+            ApplyRhinoTheme();
+            UpdateModeUI();
+            UpdateMediaStatus();
         }
 
-        private Button CreateThemedButton(string text, bool isLight)
+        private static Button CreateButton(string text)
         {
             var button = new Button
             {
                 Text = text,
-                Width = 100,
-                Height = 30,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                MinimumSize = new Size(0, 30),
                 FlatStyle = FlatStyle.Flat,
-                BackColor = isLight ? Color.FromArgb(233, 235, 239) : Color.FromArgb(50, 50, 50),
-                ForeColor = isLight ? Color.Black : Color.White
+                Margin = new Padding(0, 2, 6, 2),
+                Padding = new Padding(6, 1, 6, 1),
+                UseMnemonic = false
             };
-            button.FlatAppearance.BorderColor = Color.Gray;
+            button.FlatAppearance.BorderSize = 1;
             return button;
         }
 
-        private void PositionNavigationButtons()
+        private static Button CreateNavigationButton(string text, string accessibleName)
         {
-            if (pictureBox != null)
+            Button button = CreateButton(text);
+            button.AccessibleName = accessibleName;
+            button.AutoSize = false;
+            button.Size = new Size(40, 40);
+            button.Padding = Padding.Empty;
+            button.Visible = false;
+            return button;
+        }
+
+        private static FlowLayoutPanel CreateFlowPanel()
+        {
+            return new FlowLayoutPanel
             {
-                // Position buttons with more padding from edges
-                leftButton.Location = new Point(20, (Height - leftButton.Height) / 2);
-                rightButton.Location = new Point(Width - rightButton.Width - 20, (Height - rightButton.Height) / 2);
-                
-                // Ensure buttons stay on top
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
+                Margin = Padding.Empty,
+                Padding = Padding.Empty,
+                WrapContents = true
+            };
+        }
+
+        private void RhinoApp_AppSettingsChanged(object sender, EventArgs e)
+        {
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action(ApplyRhinoTheme));
+            }
+            else
+            {
+                ApplyRhinoTheme();
+            }
+        }
+
+        private void ApplyRhinoTheme()
+        {
+            Color background = AppearanceSettings.GetPaintColor(PaintColor.PanelBackground, true);
+            Color text = AppearanceSettings.GetPaintColor(PaintColor.TextEnabled, true);
+            Color buttonBackground = AppearanceSettings.GetPaintColor(PaintColor.NormalStart, true);
+            Color border = AppearanceSettings.GetPaintColor(PaintColor.NormalBorder, true);
+            Color editBackground = AppearanceSettings.GetPaintColor(PaintColor.EditBoxBackground, true);
+            Color hover = AppearanceSettings.GetPaintColor(PaintColor.MouseOverControlStart, true);
+
+            BackColor = background;
+            ForeColor = text;
+            toolbar.BackColor = background;
+            pictureBox.BackColor = background;
+            videoUrlLabel.ForeColor = text;
+            statusLabel.ForeColor = text;
+            videoUrlTextBox.BackColor = editBackground;
+            videoUrlTextBox.ForeColor = text;
+
+            ApplyButtonTheme(this, buttonBackground, text, border, hover);
+            videoPlayer.SetTheme(background, text);
+        }
+
+        private static void ApplyButtonTheme(
+            Control parent,
+            Color background,
+            Color foreground,
+            Color border,
+            Color hover)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                if (control is Button button)
+                {
+                    button.BackColor = background;
+                    button.ForeColor = foreground;
+                    button.FlatAppearance.BorderColor = border;
+                    button.FlatAppearance.MouseOverBackColor = hover;
+                }
+
+                if (control.HasChildren)
+                {
+                    ApplyButtonTheme(control, background, foreground, border, hover);
+                }
+            }
+        }
+
+        private void PictureBox_ZoomChanged(object sender, EventArgs e)
+        {
+            resetZoomButton.Visible = !isVideoMode && pictureBox.IsZoomed;
+            UpdateMediaStatus();
+        }
+
+        private async void VideoUrlTextBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter)
+            {
+                return;
+            }
+
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            await LoadVideoFromTextBoxAsync();
+        }
+
+        private void NavigationControl_MouseEnter(object sender, EventArgs e)
+        {
+            navigationHover = true;
+            UpdateNavigationVisibility();
+        }
+
+        private void NavigationControl_MouseLeave(object sender, EventArgs e)
+        {
+            Point panelPoint = PointToClient(Cursor.Position);
+            bool overPicture = pictureBox.Visible &&
+                pictureBox.ClientRectangle.Contains(pictureBox.PointToClient(Cursor.Position));
+            bool overLeft = leftButton.Visible && leftButton.Bounds.Contains(panelPoint);
+            bool overRight = rightButton.Visible && rightButton.Bounds.Contains(panelPoint);
+
+            navigationHover = overPicture || overLeft || overRight;
+            UpdateNavigationVisibility();
+        }
+
+        private void UpdateNavigationVisibility()
+        {
+            leftButton.Visible = !isVideoMode && navigationHover && imageCatalog.CurrentIndex > 0;
+            rightButton.Visible = !isVideoMode && navigationHover &&
+                                  imageCatalog.CurrentIndex < imageCatalog.Count - 1;
+
+            if (leftButton.Visible)
+            {
                 leftButton.BringToFront();
+            }
+
+            if (rightButton.Visible)
+            {
                 rightButton.BringToFront();
             }
         }
 
-        protected override void OnSizeChanged(EventArgs e)
+        private void PositionNavigationButtons()
         {
-            base.OnSizeChanged(e);
+            if (pictureBox.Parent == null)
+            {
+                return;
+            }
+
+            int verticalCenter = (pictureBox.Parent.ClientSize.Height - leftButton.Height) / 2;
+            leftButton.Location = new Point(12, verticalCenter);
+            rightButton.Location = new Point(
+                pictureBox.Parent.ClientSize.Width - rightButton.Width - 12,
+                verticalCenter);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
             PositionNavigationButtons();
         }
 
-        private void Control_MouseEnter(object sender, EventArgs e)
+        private bool ReplaceImageSelection(IEnumerable<string> paths)
         {
-            UpdateArrowsVisibility(true);
-        }
-
-        private void Control_MouseLeave(object sender, EventArgs e)
-        {
-            // Check if the mouse is still over any of the controls
-            Point mousePoint = this.PointToClient(Cursor.Position);
-            bool overPicture = pictureBox.ClientRectangle.Contains(pictureBox.PointToClient(Cursor.Position));
-            bool overLeftArrow = leftButton.Bounds.Contains(mousePoint);
-            bool overRightArrow = rightButton.Bounds.Contains(mousePoint);
-
-            if (!overPicture && !overLeftArrow && !overRightArrow)
+            var candidateCatalog = new ImageCatalog();
+            candidateCatalog.ReplacePaths(paths);
+            if (!candidateCatalog.TryGetPath(0, out string firstPath))
             {
-                UpdateArrowsVisibility(false);
+                return false;
             }
-        }
 
-        private void UpdateArrowsVisibility(bool isHovering)
-        {
-            if (isHovering && imageCatalog.Count > 0)
+            Bitmap replacement = null;
+            try
             {
-                leftButton.Visible = imageCatalog.CurrentIndex > 0;
-                rightButton.Visible = imageCatalog.CurrentIndex < imageCatalog.Count - 1;
+                replacement = ImageLoader.LoadUnlocked(firstPath);
+                imageCatalog.ReplacePaths(candidateCatalog.Paths);
+                pictureBox.Image = replacement;
+                replacement = null;
+                imageCatalog.TryCommitIndex(0);
+                UpdateNavigationVisibility();
+                UpdateMediaStatus();
+                return true;
             }
-            else
+            catch (Exception exception)
             {
-                leftButton.Visible = false;
-                rightButton.Visible = false;
+                replacement?.Dispose();
+                MessageBox.Show(
+                    "Error loading image: " + exception.Message,
+                    "Image Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return false;
             }
         }
 
         private void LoadImage(int index)
         {
-            if (imageCatalog.TryGetPath(index, out string imagePath))
+            if (!imageCatalog.TryGetPath(index, out string imagePath))
             {
-                Bitmap replacement = null;
+                return;
+            }
 
-                try
-                {
-                    replacement = ImageLoader.LoadUnlocked(imagePath);
-                    pictureBox.Image = replacement;
-                    replacement = null;
-                    imageCatalog.TryCommitIndex(index);
-                }
-                catch (Exception ex)
-                {
-                    replacement?.Dispose();
-                    MessageBox.Show($"Error loading image: {ex.Message}", "Error", 
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+            Bitmap replacement = null;
+            try
+            {
+                replacement = ImageLoader.LoadUnlocked(imagePath);
+                pictureBox.Image = replacement;
+                replacement = null;
+                imageCatalog.TryCommitIndex(index);
+                UpdateNavigationVisibility();
+                UpdateMediaStatus();
+            }
+            catch (Exception exception)
+            {
+                replacement?.Dispose();
+                MessageBox.Show(
+                    "Error loading image: " + exception.Message,
+                    "Image Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
 
         private void BrowseButton_Click(object sender, EventArgs e)
         {
-            using (System.Windows.Forms.OpenFileDialog openFileDialog = new System.Windows.Forms.OpenFileDialog())
+            using (var dialog = new OpenFileDialog
             {
-                openFileDialog.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp";
-                openFileDialog.FilterIndex = 1;
-                openFileDialog.Multiselect = true;
-
-                if (openFileDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp",
+                FilterIndex = 1,
+                Multiselect = true,
+                Title = "Open images"
+            })
+            {
+                if (dialog.ShowDialog(this) == DialogResult.OK)
                 {
-                    imageCatalog.ReplacePaths(openFileDialog.FileNames);
-                    LoadImage(0);
+                    ReplaceImageSelection(dialog.FileNames);
                 }
             }
         }
 
         private void BrowseFolderButton_Click(object sender, EventArgs e)
         {
-            using (System.Windows.Forms.FolderBrowserDialog folderDialog = new System.Windows.Forms.FolderBrowserDialog())
+            using (var dialog = new FolderBrowserDialog
             {
-                if (folderDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                Description = "Choose a folder containing JPG, PNG, or BMP images"
+            })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK)
                 {
-                    string[] supportedExtensions = { "*.jpg", "*.jpeg", "*.png", "*.bmp" };
-                    imageCatalog.ReplacePaths(
-                        supportedExtensions.SelectMany(
-                            extension => Directory.GetFiles(folderDialog.SelectedPath, extension)));
+                    return;
+                }
 
-                    if (imageCatalog.Count > 0)
+                try
+                {
+                    string[] extensions = { "*.jpg", "*.jpeg", "*.png", "*.bmp" };
+                    string[] paths = extensions
+                        .SelectMany(extension => Directory.GetFiles(dialog.SelectedPath, extension))
+                        .ToArray();
+
+                    if (paths.Length == 0)
                     {
-                        LoadImage(0);
+                        MessageBox.Show(
+                            "No supported images were found in the selected folder.",
+                            "No Images",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                        return;
                     }
-                    else
-                    {
-                        System.Windows.Forms.MessageBox.Show("No supported images found in the selected folder.", 
-                            "No Images", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Information);
-                    }
+
+                    ReplaceImageSelection(paths);
+                }
+                catch (Exception exception)
+                {
+                    MessageBox.Show(
+                        "The folder could not be read: " + exception.Message,
+                        "Folder Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
                 }
             }
         }
 
         private void PrevButton_Click(object sender, EventArgs e)
         {
-            if (imageCatalog.TryGetAdjacentIndex(-1, out int previousIndex))
+            if (imageCatalog.TryGetAdjacentIndex(-1, out int index))
             {
-                LoadImage(previousIndex);
+                LoadImage(index);
             }
         }
 
         private void NextButton_Click(object sender, EventArgs e)
         {
-            if (imageCatalog.TryGetAdjacentIndex(1, out int nextIndex))
+            if (imageCatalog.TryGetAdjacentIndex(1, out int index))
             {
-                LoadImage(nextIndex);
+                LoadImage(index);
             }
         }
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                if (pictureBox != null)
-                {
-                    pictureBox.Image = null;
-                }
-            }
-            base.Dispose(disposing);
-        }
-
-        private void ChangeTheme(bool isLight)
-        {
-            Color backgroundColor = isLight ? Color.FromArgb(233, 235, 239) : Color.FromArgb(50, 50, 50);
-            
-            // Update panel backgrounds
-            this.BackColor = backgroundColor;
-            pictureBox.BackColor = backgroundColor;
-            bottomPanel.BackColor = backgroundColor;
-            
-            // Update text color for label
-            videoUrlLabel.ForeColor = isLight ? Color.Black : Color.White;
-            
-            // Update button themes
-            foreach (Control control in bottomPanel.Controls)
-            {
-                if (control is Button button && button != darkThemeButton && button != lightThemeButton && button != pipButton)
-                {
-                    button.BackColor = backgroundColor;
-                    button.ForeColor = isLight ? Color.Black : Color.White;
-                    button.FlatAppearance.BorderColor = Color.Gray;
-                }
-            }
-
-            // Update navigation buttons
-            leftButton.BackColor = backgroundColor;
-            leftButton.ForeColor = isLight ? Color.Black : Color.White;
-            leftButton.FlatAppearance.BorderColor = Color.Gray;
-            
-            rightButton.BackColor = backgroundColor;
-            rightButton.ForeColor = isLight ? Color.Black : Color.White;
-            rightButton.FlatAppearance.BorderColor = Color.Gray;
-            
-            videoPlayer.SetTheme(
-                backgroundColor,
-                isLight ? Color.DimGray : Color.Gainsboro);
-
-            // Update PiP button
-            pipButton.BackColor = backgroundColor;
-            pipButton.ForeColor = isLight ? Color.Black : Color.White;
-            pipButton.FlatAppearance.BorderColor = Color.Gray;
-        }
-
-        // Toggle between image and video modes
         private void ToggleModeButton_Click(object sender, EventArgs e)
         {
             isVideoMode = !isVideoMode;
-            
             if (!isVideoMode)
             {
-                // Unloading the page prevents hidden audio from continuing in image mode.
                 videoPlayer.Stop();
-                // Reset zoom when switching to image mode
                 pictureBox.ResetZoom();
             }
-            
+
             UpdateModeUI();
-            
         }
 
-        // Update UI based on current mode
         private void UpdateModeUI()
         {
             pictureBox.Visible = !isVideoMode;
             videoPlayer.Visible = isVideoMode;
-            
-            // Show/hide elements based on mode
+            imageActionsPanel.Visible = !isVideoMode;
+            videoActionsPanel.Visible = isVideoMode;
+            resetZoomButton.Visible = !isVideoMode && pictureBox.IsZoomed;
+            toggleModeButton.Text = isVideoMode ? "View Images" : "View Videos";
+
             if (isVideoMode)
             {
-                // Video mode layout
-                browseButton.Visible = false;
-                browseFolderButton.Visible = false;
-                
-                // Show video controls
-                videoUrlLabel.Visible = true;
-                videoUrlTextBox.Visible = true;
-                addVideoButton.Visible = true;
-                toggleModeButton.Visible = true;
-                
-                // Position toggle button at the left
-                toggleModeButton.Left = 5;
-                toggleModeButton.Top = browseButton.Top;
-                
-                // Position URL controls after the toggle button
-                videoUrlLabel.Left = toggleModeButton.Right + 10;
-                videoUrlTextBox.Left = videoUrlLabel.Right + 5;
-                addVideoButton.Left = videoUrlTextBox.Right + 5;
+                videoPlayer.BringToFront();
             }
             else
             {
-                // Image mode layout
-                browseButton.Visible = true;
-                browseFolderButton.Visible = true;
-                
-                // Hide video controls
-                videoUrlLabel.Visible = false;
-                videoUrlTextBox.Visible = false;
-                addVideoButton.Visible = false;
-                toggleModeButton.Visible = true;
-                
-                // Position toggle button after browse folder button
-                toggleModeButton.Left = browseFolderButton.Right + 5;
+                pictureBox.BringToFront();
             }
-            
-            // Update navigation buttons
-            leftButton.Visible = !isVideoMode && imageCatalog.CurrentIndex > 0;
-            rightButton.Visible = !isVideoMode && imageCatalog.CurrentIndex < imageCatalog.Count - 1;
-            
-            // Update toggle button text
-            toggleModeButton.Text = isVideoMode ? "Switch to Images" : "Switch to Video";
-            
-            // Update label color based on theme
-            videoUrlLabel.ForeColor = this.BackColor.GetBrightness() < 0.5 ? Color.White : Color.Black;
-            
-            // Ensure proper layout
-            OnResize(EventArgs.Empty);
+
+            UpdateNavigationVisibility();
+            UpdateMediaStatus();
+            toolbar.PerformLayout();
         }
 
-        // Update the OnResize method to ensure proper layout
-        protected override void OnResize(EventArgs e)
+        private async Task LoadVideoFromTextBoxAsync()
         {
-            base.OnResize(e);
-            
-            // Always position color swatches at the right edge
-            darkThemeButton.Left = bottomPanel.Width - darkThemeButton.Width - lightThemeButton.Width - 10;
-            lightThemeButton.Left = bottomPanel.Width - lightThemeButton.Width - 5;
-            
-            // Position PiP button to the left of the color swatches
-            pipButton.Left = darkThemeButton.Left - pipButton.Width - 10;
-            
-            // Position reset zoom button to the left of the PiP button
-            resetZoomButton.Left = pipButton.Left - resetZoomButton.Width - 10;
-            
-            // Adjust URL textbox width based on available space
-            if (isVideoMode)
-            {
-                // Calculate maximum width for textbox to prevent overlap with PiP button
-                int maxWidth = pipButton.Left - videoUrlLabel.Right - addVideoButton.Width - 20;
-                if (maxWidth > 50) // Ensure we have at least some minimum width
-                {
-                    videoUrlTextBox.Width = maxWidth;
-                    addVideoButton.Left = videoUrlTextBox.Right + 5;
-                }
-            }
-            
-            PositionNavigationButtons();
-        }
-
-        private async System.Threading.Tasks.Task LoadVideoFromTextBoxAsync()
-        {
-            if (string.IsNullOrWhiteSpace(videoUrlTextBox.Text))
-            {
-                MessageBox.Show("Please enter a YouTube URL", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
             if (!YouTubeVideoIdParser.TryParse(videoUrlTextBox.Text, out string videoId))
             {
-                MessageBox.Show("Invalid YouTube URL", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    "Enter a valid YouTube URL or 11-character video ID.",
+                    "Invalid YouTube URL",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
             await videoPlayer.LoadVideoAsync(videoId);
+            UpdateMediaStatus();
         }
 
-        // Handle PiP button click
+        private void UpdateMediaStatus()
+        {
+            if (isVideoMode)
+            {
+                statusLabel.Text = string.IsNullOrEmpty(videoPlayer.CurrentVideoId)
+                    ? "Enter a YouTube URL to begin"
+                    : "YouTube video • " + videoPlayer.CurrentVideoId;
+                return;
+            }
+
+            if (imageCatalog.CurrentIndex < 0 || string.IsNullOrEmpty(imageCatalog.CurrentPath))
+            {
+                statusLabel.Text = "No image selected";
+                return;
+            }
+
+            statusLabel.Text = string.Format(
+                "{0}  •  {1} of {2}  •  {3:0}%",
+                Path.GetFileName(imageCatalog.CurrentPath),
+                imageCatalog.CurrentIndex + 1,
+                imageCatalog.Count,
+                pictureBox.Zoom * 100f);
+        }
+
         private void PipButton_Click(object sender, EventArgs e)
         {
             try
             {
                 if (isVideoMode)
                 {
-                    // For video mode, check if video URL is valid
-                    if (string.IsNullOrEmpty(videoUrlTextBox?.Text))
-                    {
-                        MessageBox.Show("Please enter a valid YouTube URL first.", "Missing Video", 
-                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-                    
-                    if (!YouTubeVideoIdParser.TryParse(videoUrlTextBox.Text, out string videoId))
-                    {
-                        MessageBox.Show("Could not extract a valid YouTube video ID from the URL.", 
-                            "Invalid URL", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-                    
-                    try 
-                    {
-                        var pipForm = new VideoPictureInPictureForm(videoId, BackColor);
-                        pipForm.ShowOwnedByRhino();
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show($"Error creating video PiP window: {ex.Message}", 
-                            "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
+                    OpenVideoPictureInPicture();
                 }
                 else
                 {
-                    // For image mode, validate image is loaded and paths exist
-                    if (pictureBox?.Image == null)
-                    {
-                        MessageBox.Show("Please load an image first.", "No Image", 
-                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-                    
-                    if (imageCatalog.Count == 0 ||
-                        imageCatalog.CurrentIndex < 0 ||
-                        imageCatalog.CurrentIndex >= imageCatalog.Count)
-                    {
-                        MessageBox.Show("Invalid image selection or missing image paths.", 
-                            "Image Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-                    
-                    // Verify current image path exists
-                    string currentPath = imageCatalog.CurrentPath;
-                    if (string.IsNullOrEmpty(currentPath) || !System.IO.File.Exists(currentPath))
-                    {
-                        MessageBox.Show($"The image file no longer exists: {currentPath}", 
-                            "File Missing", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-                    
-                    // Create image PiP window with error handling
-                    try
-                    {
-                        // Make a copy of the paths list to avoid reference issues
-                        List<string> pathsCopy = new List<string>(imageCatalog.Paths);
-                        var pipForm = new ImagePictureInPictureForm(pathsCopy, imageCatalog.CurrentIndex);
-                        pipForm.ShowOwnedByRhino();
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show($"Error creating image PiP window: {ex.Message}", 
-                            "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
+                    OpenImagePictureInPicture();
                 }
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
-                MessageBox.Show($"Error opening PiP window: {ex.Message}", 
-                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    "The media window could not be opened: " + exception.Message,
+                    "Window Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
+        }
+
+        private void OpenVideoPictureInPicture()
+        {
+            if (!YouTubeVideoIdParser.TryParse(videoUrlTextBox.Text, out string videoId))
+            {
+                MessageBox.Show(
+                    "Enter a valid YouTube URL before opening a separate window.",
+                    "Missing Video",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            var form = new VideoPictureInPictureForm(videoId, BackColor);
+            form.ShowOwnedByRhino();
+        }
+
+        private void OpenImagePictureInPicture()
+        {
+            string currentPath = imageCatalog.CurrentPath;
+            if (pictureBox.Image == null || string.IsNullOrEmpty(currentPath))
+            {
+                MessageBox.Show(
+                    "Open an image before opening a separate window.",
+                    "No Image",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!File.Exists(currentPath))
+            {
+                MessageBox.Show(
+                    "The image file no longer exists: " + currentPath,
+                    "File Missing",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            var form = new ImagePictureInPictureForm(
+                new List<string>(imageCatalog.Paths),
+                imageCatalog.CurrentIndex);
+            form.ShowOwnedByRhino();
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.O))
+            {
+                BrowseButton_Click(this, EventArgs.Empty);
+                return true;
+            }
+
+            if (keyData == (Keys.Control | Keys.Shift | Keys.O))
+            {
+                BrowseFolderButton_Click(this, EventArgs.Empty);
+                return true;
+            }
+
+            if (!isVideoMode)
+            {
+                switch (keyData)
+                {
+                    case Keys.Left:
+                        PrevButton_Click(this, EventArgs.Empty);
+                        return true;
+                    case Keys.Right:
+                        NextButton_Click(this, EventArgs.Empty);
+                        return true;
+                    case Keys.Add:
+                    case Keys.Oemplus:
+                    case Keys.Shift | Keys.Oemplus:
+                        pictureBox.SetZoom(pictureBox.Zoom + 0.1f);
+                        return true;
+                    case Keys.Subtract:
+                    case Keys.OemMinus:
+                        pictureBox.SetZoom(pictureBox.Zoom - 0.1f);
+                        return true;
+                    case Keys.D0:
+                    case Keys.NumPad0:
+                        pictureBox.ResetZoom();
+                        return true;
+                }
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                RhinoApp.AppSettingsChanged -= RhinoApp_AppSettingsChanged;
+                toolTip.Dispose();
+                pictureBox.Image = null;
+            }
+
+            base.Dispose(disposing);
         }
     }
 
@@ -633,7 +745,7 @@ namespace MediaViewer
     /// Hosts the application-wide Media Viewer panel created and owned by Rhino.
     /// </summary>
     [System.Runtime.InteropServices.Guid("D07FB512-DCD3-4D06-B0AB-8CB5648709F1")]
-    public class MediaViewerPanelHost : System.Windows.Forms.UserControl
+    public class MediaViewerPanelHost : UserControl
     {
         public static Guid PanelId => typeof(MediaViewerPanelHost).GUID;
 
@@ -641,6 +753,7 @@ namespace MediaViewer
 
         public MediaViewerPanelHost()
         {
+            AutoScaleMode = AutoScaleMode.Dpi;
             panelUserControl = new MediaViewerPanel
             {
                 Dock = DockStyle.Fill
@@ -648,9 +761,6 @@ namespace MediaViewer
             Controls.Add(panelUserControl);
         }
 
-        /// <summary>
-        /// Show or hide the panel.
-        /// </summary>
         public static void TogglePanel()
         {
             if (Rhino.UI.Panels.IsPanelVisible(PanelId))

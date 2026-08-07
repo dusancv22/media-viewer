@@ -21,6 +21,7 @@ namespace MediaViewer
 
         private readonly Timer controlVisibilityTimer;
         private readonly Timer initialFadeTimer;
+        private readonly ToolTip toolTip;
         private bool isResizing;
         private Point resizeStartPoint;
         private Size resizeStartSize;
@@ -33,8 +34,17 @@ namespace MediaViewer
             ShowInTaskbar = false;
             DoubleBuffered = true;
             KeyPreview = true;
+            AutoScaleMode = AutoScaleMode.Dpi;
             BackColor = backgroundColor;
             Padding = new Padding(2);
+
+            toolTip = new ToolTip
+            {
+                AutoPopDelay = 6000,
+                InitialDelay = 400,
+                ReshowDelay = 100,
+                ShowAlways = true
+            };
 
             CloseButton = new Button
             {
@@ -52,10 +62,12 @@ namespace MediaViewer
             };
             CloseButton.FlatAppearance.BorderSize = 0;
             CloseButton.Click += (sender, args) => Close();
+            toolTip.SetToolTip(CloseButton, "Close window (Esc)");
 
             ResizeHandle = new Panel
             {
                 Name = "ResizePictureInPictureHandle",
+                AccessibleName = "Resize picture-in-picture window",
                 Size = new Size(16, 16),
                 BackColor = Color.Transparent,
                 Cursor = Cursors.SizeNWSE,
@@ -65,6 +77,7 @@ namespace MediaViewer
             ResizeHandle.MouseDown += ResizeHandle_MouseDown;
             ResizeHandle.MouseMove += ResizeHandle_MouseMove;
             ResizeHandle.MouseUp += ResizeHandle_MouseUp;
+            toolTip.SetToolTip(ResizeHandle, "Drag to resize the window");
 
             Controls.Add(CloseButton);
             Controls.Add(ResizeHandle);
@@ -87,6 +100,11 @@ namespace MediaViewer
         protected Button CloseButton { get; }
 
         protected Panel ResizeHandle { get; }
+
+        protected void SetToolTip(Control control, string text)
+        {
+            toolTip.SetToolTip(control, text);
+        }
 
         public void ShowOwnedByRhino()
         {
@@ -284,6 +302,7 @@ namespace MediaViewer
                 controlVisibilityTimer.Dispose();
                 initialFadeTimer.Stop();
                 initialFadeTimer.Dispose();
+                toolTip.Dispose();
 
             }
 

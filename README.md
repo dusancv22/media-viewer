@@ -15,8 +15,9 @@ Known areas under active improvement include image ownership, zoom behavior, You
 - Select one or more image files.
 - Load JPG, JPEG, PNG, and BMP images from a folder.
 - Navigate between selected images.
-- Light and dark viewer themes.
+- Automatic Rhino light/dark theme integration.
 - Image zoom and pan controls.
+- Filename, image count, and zoom context plus keyboard navigation shortcuts.
 - YouTube URL playback.
 - Image and video picture-in-picture windows.
 - Rhino-owned PiP windows with aspect-preserving resize, Escape-to-close, and display-change recovery.

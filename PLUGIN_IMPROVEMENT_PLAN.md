@@ -36,7 +36,7 @@ As of August 7, 2026:
 | Phase 4: Modernize YouTube playback | Complete | 2026-08-07 | Replaced IE WebBrowser paths with a shared, restricted WebView2 player and explicit stop/error lifecycle |
 | Phase 5: Correct PiP and Rhino window integration | Complete | 2026-08-07 | Added shared Rhino-owned PiP base, keyboard close/navigation, aspect-aware sizing, and monitor recovery |
 | Phase 6: Clarify Rhino panel lifecycle | Complete | 2026-08-07 | Registered an explicit system panel, removed the stale singleton/document constructor, and separated plugin/panel IDs |
-| Phase 7: Responsive and native-looking UI | Not started |  |  |
+| Phase 7: Responsive and native-looking UI | Complete | 2026-08-07 | Added DPI-aware responsive layouts, Rhino theme integration, accessible labels/tooltips, context status, and keyboard actions |
 | Phase 8: Framework and dependency modernization | Not started |  |  |
 | Phase 9: Packaging and metadata repair | Not started |  |  |
 | Phase 10: Automation and release readiness | Not started |  |  |
@@ -392,3 +392,5 @@ Record decisions here as implementation proceeds.
 | 2026-08-07 | Make PiP forms owned by Rhino rather than globally topmost | Native ownership provides the intended z-order and minimize/restore behavior without foreground polling | Both PiP forms use `ShowOwnedByRhino`; topmost state and 200/500 ms z-order timers were removed |
 | 2026-08-07 | Size image PiP to the source image aspect ratio | Image PiP is an inspection surface and should not waste space or imply a video-shaped canvas | Navigating between differently shaped images updates the aspect-preserving window size; video PiP remains 16:9 |
 | 2026-08-07 | Register Media Viewer as a `PanelType.System` panel | Media selection and playback are application tools, not Rhino-document state | One Rhino-owned panel instance serves all documents, with no document serial or manual singleton lifecycle |
+| 2026-08-07 | Follow Rhino appearance colors instead of keeping plugin-specific theme swatches | A panel should change with its host application and color-only controls were not accessible | `RhinoApp.AppSettingsChanged` reapplies Rhino paint colors without reloading media; manual light/dark swatches were removed |
+| 2026-08-07 | Use auto-sized layout containers with a 340×240 logical minimum | Fixed coordinates overlapped at narrow widths and did not scale reliably | Toolbar rows grow/wrap with DPI, while long media status text ellipsizes before action buttons overlap |
