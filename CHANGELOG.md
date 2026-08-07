@@ -29,11 +29,15 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - EXIF orientation is applied while loading supported image files.
 - Removed GIF from the supported file picker because the viewer does not preserve animation.
 - Removed the unused legacy video URL dialog.
+- Main-view and image-PiP rendering now use one shared zoomable image control.
+- Zoom levels are calculated relative to the fit-to-view rectangle instead of native image dimensions.
+- Mouse-wheel zoom remains anchored to the pointer and panning is clamped to reachable image edges.
 
 #### Fixed
 
 - Removed duplicate image-disposal paths in image PiP.
 - Failed image loads no longer advance the selected image index.
+- Removed duplicate image painting in PiP and the large-image jump on the first zoom step.
 
 #### Known issues
 

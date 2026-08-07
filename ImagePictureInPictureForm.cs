@@ -34,7 +34,7 @@ namespace MediaViewer
         private const uint SWP_SHOWWINDOW = 0x0040;
         
         // UI elements
-        private PictureBox pictureBox;
+        private ZoomableImageControl pictureBox;
         private Button closeButton;
         private Button leftButton;
         private Button rightButton;
@@ -52,13 +52,6 @@ namespace MediaViewer
         private Timer controlVisibilityTimer;
         private Timer rhinoActiveCheckTimer;
         private IntPtr rhinoWindowHandle = IntPtr.Zero;
-        private float currentZoom = 1.0f;
-        
-        // Panning support
-        private bool isPanning = false;
-        private Point lastMousePosition;
-        private Point imageOffset = new Point(0, 0); // For panning when zoomed
-        private Image originalImage = null;
         
         public ImagePictureInPictureForm(List<string> paths = null, int index = -1)
         {
@@ -127,63 +120,20 @@ namespace MediaViewer
         {
             try
             {
-                // Create PictureBox with ScrollBarStyle.Both for native panning
-                pictureBox = new PictureBox
+                pictureBox = new ZoomableImageControl
                 {
                     Dock = DockStyle.Fill,
-                    SizeMode = PictureBoxSizeMode.Zoom, // Default to Zoom
                     BackColor = this.BackColor
                 };
-                
-                // Add mouse events for panning
+
+                // When the image is fitted, dragging the image surface moves the PiP window.
                 pictureBox.MouseDown += (s, e) => {
-                    if (e.Button == MouseButtons.Left)
+                    if (e.Button == MouseButtons.Left && !pictureBox.CanPan)
                     {
-                        if (ModifierKeys == Keys.Control || currentZoom > 1.01f)
-                        {
-                            // Start panning
-                            isPanning = true;
-                            lastMousePosition = e.Location;
-                            pictureBox.Cursor = Cursors.Hand;
-                        }
-                        else
-                        {
-                            // Drag the window
-                            ReleaseCapture();
-                            SendMessage(this.Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
-                        }
+                        ReleaseCapture();
+                        SendMessage(this.Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
                     }
                 };
-                
-                pictureBox.MouseMove += (s, e) => {
-                    if (isPanning && currentZoom > 1.01f)
-                    {
-                        // Calculate movement delta
-                        int deltaX = e.Location.X - lastMousePosition.X;
-                        int deltaY = e.Location.Y - lastMousePosition.Y;
-                        
-                        // Update offset for panning
-                        imageOffset.X += deltaX;
-                        imageOffset.Y += deltaY;
-                        
-                        // Update mouse position
-                        lastMousePosition = e.Location;
-                        
-                        // Refresh display
-                        pictureBox.Invalidate();
-                    }
-                };
-                
-                pictureBox.MouseUp += (s, e) => {
-                    if (e.Button == MouseButtons.Left && isPanning)
-                    {
-                        isPanning = false;
-                        pictureBox.Cursor = Cursors.Default;
-                    }
-                };
-                
-                // Handle custom painting for zoom
-                pictureBox.Paint += PictureBox_Paint;
                 
                 // Create close button
                 closeButton = new Button
@@ -261,8 +211,16 @@ namespace MediaViewer
                     ForeColor = Color.White
                 };
                 zoomTrackBar.ValueChanged += (s, e) => {
-                    currentZoom = zoomTrackBar.Value / 100f;
-                    UpdateZoom();
+                    pictureBox.SetZoom(zoomTrackBar.Value / 100f);
+                };
+
+                pictureBox.ZoomChanged += (s, e) => {
+                    int percentage = (int)Math.Round(pictureBox.Zoom * 100f);
+                    percentage = Math.Max(zoomTrackBar.Minimum, Math.Min(zoomTrackBar.Maximum, percentage));
+                    if (zoomTrackBar.Value != percentage)
+                    {
+                        zoomTrackBar.Value = percentage;
+                    }
                 };
                 
                 resetZoomButton = new Button
@@ -277,7 +235,7 @@ namespace MediaViewer
                 };
                 resetZoomButton.FlatAppearance.BorderSize = 0;
                 resetZoomButton.Click += (s, e) => {
-                    zoomTrackBar.Value = 100;
+                    pictureBox.ResetZoom();
                 };
                 
                 // Create navigation buttons if we have multiple images
@@ -346,13 +304,6 @@ namespace MediaViewer
                     };
                     rhinoActiveCheckTimer.Start();
                 }
-                
-                // Also handle form mouse wheel for zoom
-                this.MouseWheel += (s, e) => {
-                    int change = e.Delta > 0 ? 10 : -10;
-                    int newValue = Math.Max(zoomTrackBar.Minimum, Math.Min(zoomTrackBar.Maximum, zoomTrackBar.Value + change));
-                    zoomTrackBar.Value = newValue;
-                };
                 
                 // Mouse events for form dragging
                 this.MouseDown += (s, e) => {
@@ -479,23 +430,8 @@ namespace MediaViewer
             try
             {
                 replacement = ImageLoader.LoadUnlocked(path);
-                Image previousImage = originalImage;
-
                 pictureBox.Image = replacement;
-                originalImage = replacement;
                 replacement = null;
-                previousImage?.Dispose();
-                
-                // Reset zoom and pan
-                if (zoomTrackBar != null)
-                {
-                    zoomTrackBar.Value = 100;
-                }
-                currentZoom = 1.0f;
-                imageOffset = new Point(0, 0);
-                
-                // Invalidate to force redraw
-                pictureBox.Invalidate();
             }
             catch (Exception ex)
             {
@@ -524,104 +460,6 @@ namespace MediaViewer
                 {
                     MessageBox.Show($"Error loading image: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
-            }
-        }
-        
-        private void PictureBox_Paint(object sender, PaintEventArgs e)
-        {
-            // Don't paint if we have no image
-            if (pictureBox.Image == null) return;
-            
-            try
-            {
-                // Configure high quality rendering
-                e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                e.Graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
-                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
-                
-                // If we're not zoomed, just use normal drawing
-                if (Math.Abs(currentZoom - 1.0f) < 0.01f)
-                {
-                    // Calculate the centered display rectangle with proper aspect ratio
-                    Rectangle displayRect = CalculateDisplayRectangle();
-                    e.Graphics.DrawImage(pictureBox.Image, displayRect);
-                }
-                else
-                {
-                    // Calculate the scaled size
-                    int scaledWidth = (int)(pictureBox.Image.Width * currentZoom);
-                    int scaledHeight = (int)(pictureBox.Image.Height * currentZoom);
-                    
-                    // Calculate the centered position (with panning offset)
-                    int x = (pictureBox.Width - scaledWidth) / 2 + imageOffset.X;
-                    int y = (pictureBox.Height - scaledHeight) / 2 + imageOffset.Y;
-                    
-                    // Create the destination rectangle
-                    Rectangle destRect = new Rectangle(x, y, scaledWidth, scaledHeight);
-                    
-                    // Draw the zoomed image
-                    e.Graphics.DrawImage(pictureBox.Image, destRect);
-                }
-            }
-            catch (Exception ex)
-            {
-                // Just fill with background color on error
-                e.Graphics.Clear(pictureBox.BackColor);
-                System.Diagnostics.Debug.WriteLine($"Error painting: {ex.Message}");
-            }
-        }
-        
-        private Rectangle CalculateDisplayRectangle()
-        {
-            if (pictureBox.Image == null) return new Rectangle(0, 0, pictureBox.Width, pictureBox.Height);
-            
-            // Calculate aspect ratios
-            float imageRatio = (float)pictureBox.Image.Width / pictureBox.Image.Height;
-            float controlRatio = (float)pictureBox.Width / pictureBox.Height;
-            
-            int x, y, width, height;
-            
-            if (imageRatio > controlRatio)
-            {
-                // Image is wider than control - constrain by width
-                width = pictureBox.Width;
-                height = (int)(width / imageRatio);
-                x = 0;
-                y = (pictureBox.Height - height) / 2;
-            }
-            else
-            {
-                // Image is taller than control - constrain by height
-                height = pictureBox.Height;
-                width = (int)(height * imageRatio);
-                x = (pictureBox.Width - width) / 2;
-                y = 0;
-            }
-            
-            return new Rectangle(x, y, width, height);
-        }
-        
-        private void UpdateZoom()
-        {
-            if (pictureBox == null || pictureBox.Image == null) return;
-            
-            try
-            {
-                // Update the current zoom level
-                currentZoom = zoomTrackBar.Value / 100f;
-                
-                // Reset panning offset when returning to 100% zoom
-                if (Math.Abs(currentZoom - 1.0f) < 0.01f)
-                {
-                    imageOffset = new Point(0, 0);
-                }
-                
-                // Force a redraw with the new zoom
-                pictureBox.Invalidate();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error updating zoom: {ex.Message}");
             }
         }
         
@@ -662,9 +500,6 @@ namespace MediaViewer
                 {
                     pictureBox.Image = null;
                 }
-
-                originalImage?.Dispose();
-                originalImage = null;
             }
 
             base.Dispose(disposing);

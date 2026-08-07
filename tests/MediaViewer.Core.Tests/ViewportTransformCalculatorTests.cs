@@ -60,6 +60,19 @@ namespace MediaViewer.Core.Tests
         }
 
         [Fact]
+        public void ClampPan_centers_images_that_are_smaller_than_the_viewport()
+        {
+            PointF result = ViewportTransformCalculator.ClampPan(
+                new SizeF(800, 600),
+                new SizeF(1600, 900),
+                0.5f,
+                new PointF(250, -250));
+
+            AssertClose(0, result.X);
+            AssertClose(0, result.Y);
+        }
+
+        [Fact]
         public void CalculatePanForZoom_keeps_anchor_stable_when_possible()
         {
             PointF result = ViewportTransformCalculator.CalculatePanForZoom(
