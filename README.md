@@ -25,11 +25,14 @@ Known areas under active improvement include image ownership, zoom behavior, You
 - Rhino 8 for Windows.
 - Visual Studio 2022 or a compatible .NET SDK.
 - .NET Framework 4.8 developer targeting pack.
+- Microsoft Edge WebView2 Evergreen Runtime for YouTube playback (Rhino 8 installations normally already have it).
 
 The Phase 0 baseline was verified with:
 
 - Rhino `8.33.26188.13001`.
 - .NET SDK `9.0.101`.
+
+The YouTube modernization was also verified with WebView2 Runtime `151.0.4129.59`. If the runtime is missing, Media Viewer reports that prerequisite directly in the video area instead of failing silently.
 
 ## Build
 

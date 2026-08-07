@@ -23,13 +23,12 @@ namespace MediaViewer
         private System.Windows.Forms.Button rightButton;
         private readonly ImageCatalog imageCatalog = new ImageCatalog();
         private Panel bottomPanel;
-        private bool isHovering = false;
         private Button darkThemeButton;
         private Button lightThemeButton;
         private Button toggleModeButton;
         private Button addVideoButton;
         private bool isVideoMode = false;
-        private WebBrowser webBrowser;
+        private YouTubePlayerControl videoPlayer;
         private TextBox videoUrlTextBox;
         private Label videoUrlLabel;
         private Button pipButton;
@@ -42,6 +41,8 @@ namespace MediaViewer
 
         private void InitializeComponents()
         {
+            BackColor = Color.FromArgb(233, 235, 239);
+
             // Create bottom panel with light theme initially
             bottomPanel = new Panel
             {
@@ -70,17 +71,12 @@ namespace MediaViewer
             browseFolderButton = CreateThemedButton("Select Folder", true);
             browseFolderButton.Click += BrowseFolderButton_Click;
             
-            // Add WebBrowser instead of WebView2
-            webBrowser = new WebBrowser
+            videoPlayer = new YouTubePlayerControl
             {
                 Dock = DockStyle.Fill,
-                Visible = false,
-                ScriptErrorsSuppressed = true // Suppress script errors
+                Visible = false
             };
-            Controls.Add(webBrowser);
-
-            // Initialize WebBrowser with current theme
-            InitializeWebBrowserBackground();
+            videoPlayer.SetTheme(BackColor, Color.Black);
 
             // Add toggle mode button
             toggleModeButton = CreateThemedButton("Switch to Video", true);
@@ -102,18 +98,18 @@ namespace MediaViewer
                 Height = 23,
                 Visible = false
             };
-            videoUrlTextBox.KeyDown += (s, e) => {
+            videoUrlTextBox.KeyDown += async (s, e) => {
                 if (e.KeyCode == Keys.Enter)
                 {
                     e.SuppressKeyPress = true;
-                    LoadVideoFromTextBox();
+                    await LoadVideoFromTextBoxAsync();
                 }
             };
             
             addVideoButton = CreateThemedButton("Load Video", true);
             addVideoButton.Width = 90;
             addVideoButton.Visible = false;
-            addVideoButton.Click += (s, e) => LoadVideoFromTextBox();
+            addVideoButton.Click += async (s, e) => await LoadVideoFromTextBoxAsync();
             
             // Navigation Buttons with light theme
             leftButton = CreateThemedButton("◀", true);
@@ -163,7 +159,7 @@ namespace MediaViewer
             resetZoomButton.Click += (s, e) => pictureBox.ResetZoom();
             
             // Add controls to form
-            Controls.AddRange(new Control[] { pictureBox, webBrowser, bottomPanel, leftButton, rightButton });
+            Controls.AddRange(new Control[] { pictureBox, videoPlayer, bottomPanel, leftButton, rightButton });
             bottomPanel.Controls.AddRange(new Control[] { 
                 browseButton, browseFolderButton, toggleModeButton, 
                 videoUrlLabel, videoUrlTextBox, addVideoButton, 
@@ -417,20 +413,9 @@ namespace MediaViewer
             rightButton.ForeColor = isLight ? Color.Black : Color.White;
             rightButton.FlatAppearance.BorderColor = Color.Gray;
             
-            // If in video mode, update the WebBrowser background
-            if (isVideoMode)
-            {
-                if (!string.IsNullOrEmpty(videoUrlTextBox.Text))
-                {
-                    // If a video is loaded, reload it to apply the new theme
-                    LoadVideoFromTextBox();
-                }
-                else
-                {
-                    // If no video is loaded, just update the background
-                    InitializeWebBrowserBackground();
-                }
-            }
+            videoPlayer.SetTheme(
+                backgroundColor,
+                isLight ? Color.DimGray : Color.Gainsboro);
 
             // Update PiP button
             pipButton.BackColor = backgroundColor;
@@ -443,33 +428,23 @@ namespace MediaViewer
         {
             isVideoMode = !isVideoMode;
             
-            // Initialize WebBrowser background when switching to video mode
-            if (isVideoMode)
+            if (!isVideoMode)
             {
-                InitializeWebBrowserBackground();
-            }
-            else
-            {
+                // Unloading the page prevents hidden audio from continuing in image mode.
+                videoPlayer.Stop();
                 // Reset zoom when switching to image mode
                 pictureBox.ResetZoom();
             }
             
             UpdateModeUI();
             
-            // Apply current theme to the video mode
-            if (isVideoMode)
-            {
-                // Force the background color to match current theme
-                bool isLight = this.BackColor.GetBrightness() > 0.5;
-                ChangeTheme(isLight);
-            }
         }
 
         // Update UI based on current mode
         private void UpdateModeUI()
         {
             pictureBox.Visible = !isVideoMode;
-            webBrowser.Visible = isVideoMode;
+            videoPlayer.Visible = isVideoMode;
             
             // Show/hide elements based on mode
             if (isVideoMode)
@@ -553,8 +528,7 @@ namespace MediaViewer
             PositionNavigationButtons();
         }
 
-        // Load video from text box
-        private void LoadVideoFromTextBox()
+        private async System.Threading.Tasks.Task LoadVideoFromTextBoxAsync()
         {
             if (string.IsNullOrWhiteSpace(videoUrlTextBox.Text))
             {
@@ -562,99 +536,13 @@ namespace MediaViewer
                 return;
             }
 
-            try
+            if (!YouTubeVideoIdParser.TryParse(videoUrlTextBox.Text, out string videoId))
             {
-                if (!YouTubeVideoIdParser.TryParse(videoUrlTextBox.Text, out string videoId))
-                {
-                    MessageBox.Show("Invalid YouTube URL", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
-
-                Color panelColor = this.BackColor;
-                string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
-                
-                // Updated HTML for the main panel
-                string html = $@"
-                    <!DOCTYPE html>
-                    <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
-                    <head>
-                        <style>
-                            html, body {{
-                                margin: 0;
-                                padding: 0;
-                                background-color: {backgroundColor};
-                                overflow: hidden;
-                                width: 100%;
-                                height: 100%;
-                                display: flex;
-                                align-items: center;
-                                justify-content: center;
-                            }}
-                            .video-container {{
-                                position: relative;
-                                width: 100%;
-                                height: 0;
-                                padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
-                                max-width: 1200px;
-                            }}
-                            iframe {{
-                                position: absolute;
-                                top: 0;
-                                left: 0;
-                                width: 100%;
-                                height: 100%;
-                                border: none;
-                            }}
-                        </style>
-                    </head>
-                    <body>
-                        <div class='video-container'>
-                            <iframe 
-                                src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&controls=1&disablekb=1'
-                                frameborder='0'
-                                allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
-                                allowfullscreen>
-                            </iframe>
-                        </div>
-                    </body>
-                    </html>";
-
-                // Load the HTML into the WebBrowser
-                webBrowser.DocumentText = html;
+                MessageBox.Show("Invalid YouTube URL", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
 
-        // Fix the InitializeWebBrowserBackground method by removing the iframe
-        private void InitializeWebBrowserBackground()
-        {
-            Color panelColor = this.BackColor;
-            string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
-            
-            string html = $@"
-                <!DOCTYPE html>
-                <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
-                <head>
-                    <style>
-                        html, body {{
-                            margin: 0;
-                            padding: 0;
-                            background-color: {backgroundColor};
-                            overflow: hidden;
-                            width: 100%;
-                            height: 100%;
-                        }}
-                    </style>
-                </head>
-                <body>
-                    <!-- Empty body with themed background -->
-                </body>
-                </html>";
-            
-            webBrowser.DocumentText = html;
+            await videoPlayer.LoadVideoAsync(videoId);
         }
 
         // Handle PiP button click
@@ -679,55 +567,10 @@ namespace MediaViewer
                         return;
                     }
                     
-                    Color panelColor = this.BackColor;
-                    string backgroundColor = $"#{panelColor.R:X2}{panelColor.G:X2}{panelColor.B:X2}";
-                    
-                    // Updated HTML for PiP window
-                    string html = $@"
-                        <!DOCTYPE html>
-                        <html style='background-color: {backgroundColor}; margin: 0; padding: 0; height: 100%; overflow: hidden;'>
-                        <head>
-                            <style>
-                                html, body {{
-                                    margin: 0;
-                                    padding: 0;
-                                    background-color: {backgroundColor};
-                                    overflow: hidden;
-                                    width: 100%;
-                                    height: 100%;
-                                }}
-                                iframe {{
-                                    position: absolute;
-                                    top: 0;
-                                    left: 0;
-                                    width: 100%;
-                                    height: 100%;
-                                    border: none;
-                                }}
-                            </style>
-                        </head>
-                        <body>
-                            <iframe 
-                                src='https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0&showinfo=0&modestbranding=1&color=white&iv_load_policy=3&controls=1&disablekb=1'
-                                frameborder='0'
-                                allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
-                                allowfullscreen>
-                            </iframe>
-                        </body>
-                        </html>";
-                    
-                    // Create and show PiP window with error handling
                     try 
                     {
-                        var pipForm = new VideoPictureInPictureForm(html);
-                        if (pipForm != null)
-                        {
-                            pipForm.Show();
-                        }
-                        else
-                        {
-                            throw new Exception("Failed to create video PiP window");
-                        }
+                        var pipForm = new VideoPictureInPictureForm(videoId, BackColor);
+                        pipForm.Show();
                     }
                     catch (Exception ex)
                     {

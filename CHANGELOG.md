@@ -19,6 +19,8 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Updated plugin descriptions covering images and YouTube videos.
 - Automated tests for YouTube parsing, image catalog behavior, viewport transforms, and version consistency.
 - Shared UI-independent components for YouTube parsing, natural image ordering, navigation, and viewport calculations.
+- A shared WebView2-based YouTube player with visible loading, runtime, network, and playback-error states.
+- Automated coverage for secure YouTube embed-page generation.
 
 #### Changed
 
@@ -32,22 +34,27 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Main-view and image-PiP rendering now use one shared zoomable image control.
 - Zoom levels are calculated relative to the fit-to-view rectangle instead of native image dimensions.
 - Mouse-wheel zoom remains anchored to the pointer and panning is clamped to reachable image edges.
+- YouTube embeds now use the privacy-enhanced `youtube-nocookie.com` origin and a restricted permission set.
+- Main-panel and video-PiP playback now share one browser lifecycle implementation.
+- Theme changes update the player background without reloading the active video.
 
 #### Fixed
 
 - Removed duplicate image-disposal paths in image PiP.
 - Failed image loads no longer advance the selected image index.
 - Removed duplicate image painting in PiP and the large-image jump on the first zoom step.
+- Switching to image mode now unloads the video page so hidden playback cannot continue.
+- Closing video PiP now stops playback and disposes the WebView2 control.
+- Top-level browser navigation and pop-up windows are blocked.
 
 #### Known issues
 
 - Yak package generation fails with the current manifest.
-- Image loading can lock source files and has unsafe disposal paths.
-- Main-view and PiP zoom calculations are inconsistent.
-- Hidden YouTube playback can continue after switching to image mode.
-- The legacy WinForms `WebBrowser` control is still used.
+- WebView2 playback still requires interactive smoke testing inside Rhino.
+- PiP windows still use global topmost polling instead of Rhino ownership.
 - The .NET 7 target is out of support and conflicts with .NET 9 package references.
-- There are no automated tests or CI workflows.
+- The bottom toolbar is not yet responsive at narrow panel widths.
+- There is no CI workflow yet.
 
 See [PLUGIN_IMPROVEMENT_PLAN.md](PLUGIN_IMPROVEMENT_PLAN.md) for the implementation roadmap and release criteria.
 
