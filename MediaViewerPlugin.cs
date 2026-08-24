@@ -18,7 +18,7 @@ namespace MediaViewer
                     typeof(MediaViewerPanelHost),
                     "Media Viewer",
                     Assembly.GetExecutingAssembly(),
-                    "MediaViewer.Resources.plugin-utility.ico",
+                    "MediaViewer.Resources.plugin-utility16.ico",
                     Rhino.UI.PanelType.System);
                 return LoadReturnCode.Success;
             }

@@ -47,6 +47,19 @@ namespace MediaViewer.Core.Tests
             Assert.Contains("contentPanel.Resize +=", panelSource);
         }
 
+        [Fact]
+        public void Rhino_uses_the_original_How_to_Rhino_icon_resources()
+        {
+            string repositoryFiles = Path.Combine(AppContext.BaseDirectory, "Repository");
+            string pluginSource = File.ReadAllText(Path.Combine(repositoryFiles, "MediaViewerPlugin.cs"));
+            string assemblyInfo = File.ReadAllText(Path.Combine(repositoryFiles, "AssemblyInfo.cs"));
+
+            Assert.Contains("MediaViewer.Resources.plugin-utility16.ico", pluginSource);
+            Assert.Contains("MediaViewer.Resources.plugin-utility24.ico", assemblyInfo);
+            Assert.True(File.Exists(Path.Combine(repositoryFiles, "Resources", "plugin-utility16.ico")));
+            Assert.True(File.Exists(Path.Combine(repositoryFiles, "Resources", "plugin-utility24.ico")));
+        }
+
         private static Guid ReadGuid(string source, string pattern)
         {
             Match match = Regex.Match(source, pattern, RegexOptions.IgnoreCase);

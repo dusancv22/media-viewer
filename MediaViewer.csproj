@@ -29,8 +29,11 @@
   </ItemGroup>
   
   <ItemGroup>
-    <EmbeddedResource Include="EmbeddedResources\plugin-utility.ico">
-      <LogicalName>MediaViewer.Resources.plugin-utility.ico</LogicalName>
+    <EmbeddedResource Include="Resources\plugin-utility16.ico">
+      <LogicalName>MediaViewer.Resources.plugin-utility16.ico</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\plugin-utility24.ico">
+      <LogicalName>MediaViewer.Resources.plugin-utility24.ico</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 

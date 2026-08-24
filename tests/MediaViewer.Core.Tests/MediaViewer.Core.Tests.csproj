@@ -25,6 +25,8 @@
     <None Include="..\..\Properties\AssemblyInfo.cs" Link="Repository\AssemblyInfo.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\manifest.yml" Link="Repository\manifest.yml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\icon.png" Link="Repository\icon.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Resources\plugin-utility16.ico" Link="Repository\Resources\plugin-utility16.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Resources\plugin-utility24.ico" Link="Repository\Resources\plugin-utility24.ico" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\MediaViewerPanel.cs" Link="Repository\MediaViewerPanel.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\MediaViewerPlugin.cs" Link="Repository\MediaViewerPlugin.cs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

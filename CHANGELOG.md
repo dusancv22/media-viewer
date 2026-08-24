@@ -26,7 +26,7 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Responsive, DPI-scaled toolbar layouts with media context, tooltips, and accessible control names.
 - Nullable reference analysis across production and test code.
 - A repeatable multi-target Yak packaging script with archive validation and SHA-256 output.
-- A bundled Package Manager icon derived from the original Media Viewer artwork.
+- The original How to Rhino logo bundled locally for Package Manager.
 - GitHub Actions verification for warning-free builds, tests, formatting, and reproducible Yak construction.
 - A unified local verification script plus release, rollback, and Rhino smoke-test checklists.
 
@@ -63,7 +63,7 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 
 - Panel construction no longer runs navigation-button layout before its controls exist, which caused Rhino to display an empty container.
 - Rhino now resolves the embedded multi-size panel icon through its assembly-resource registration API.
-- Restored the original Media Viewer icon after the packaging refactor unintentionally replaced it.
+- Restored the original 16px and 24px How to Rhino icons after the packaging refactor unintentionally replaced them.
 - Removed duplicate image-disposal paths in image PiP.
 - Failed image loads no longer advance the selected image index.
 - Removed duplicate image painting in PiP and the large-image jump on the first zoom step.

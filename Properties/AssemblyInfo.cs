@@ -10,4 +10,4 @@ using Rhino.PlugIns;
 [assembly: PlugInDescription(DescriptionType.Organization, "How to Rhino")]
 [assembly: PlugInDescription(DescriptionType.UpdateUrl, "https://howtorhino.com")]
 [assembly: PlugInDescription(DescriptionType.WebSite, "https://howtorhino.com")]
-[assembly: PlugInDescription(DescriptionType.Icon, "MediaViewer.Resources.plugin-utility.ico")]
+[assembly: PlugInDescription(DescriptionType.Icon, "MediaViewer.Resources.plugin-utility24.ico")]
