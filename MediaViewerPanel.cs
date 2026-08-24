@@ -400,12 +400,6 @@ namespace MediaViewer
                 verticalCenter);
         }
 
-        protected override void OnResize(EventArgs e)
-        {
-            base.OnResize(e);
-            PositionNavigationButtons();
-        }
-
         private bool ReplaceImageSelection(IEnumerable<string> paths)
         {
             var candidateCatalog = new ImageCatalog();

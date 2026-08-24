@@ -61,6 +61,8 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 
 #### Fixed
 
+- Panel construction no longer runs navigation-button layout before its controls exist, which caused Rhino to display an empty container.
+- Rhino now resolves the embedded multi-size panel icon through its assembly-resource registration API.
 - Removed duplicate image-disposal paths in image PiP.
 - Failed image loads no longer advance the selected image index.
 - Removed duplicate image painting in PiP and the large-image jump on the first zoom step.

@@ -37,6 +37,16 @@ namespace MediaViewer.Core.Tests
             Assert.DoesNotContain("documentSerialNumber", panelSource);
         }
 
+        [Fact]
+        public void Panel_does_not_run_navigation_layout_during_partial_construction()
+        {
+            string repositoryFiles = Path.Combine(AppContext.BaseDirectory, "Repository");
+            string panelSource = File.ReadAllText(Path.Combine(repositoryFiles, "MediaViewerPanel.cs"));
+
+            Assert.DoesNotContain("protected override void OnResize", panelSource);
+            Assert.Contains("contentPanel.Resize +=", panelSource);
+        }
+
         private static Guid ReadGuid(string source, string pattern)
         {
             Match match = Regex.Match(source, pattern, RegexOptions.IgnoreCase);
