@@ -1,5 +1,5 @@
 ---
-name: MediaViewer
+name: media-viewer
 version: $version
 authors:
   - How to Rhino
@@ -7,7 +7,7 @@ description: >
   View local images and privacy-enhanced YouTube embeds in a responsive Rhino 8
   panel, with shared zoom, pan, navigation, and Rhino-owned picture-in-picture
   windows.
-url: https://howtorhino.com
+url: https://github.com/dusancv22/media-viewer
 icon: icon.png
 keywords:
   - media

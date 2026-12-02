@@ -46,9 +46,9 @@ Publishing requires deliberate human approval and valid Yak credentials. CI buil
 Published Yak versions are immutable. Prefer a fixed patch release when users can safely update. If a release must be withdrawn:
 
 1. Preserve the bad package, checksum, logs, and affected commit for diagnosis.
-2. Run `yak yank MediaViewer <version>` to hide that version from normal searches.
+2. Run `yak yank media-viewer <version>` to hide that version from normal searches.
 3. Mark the GitHub release as withdrawn and state the impact and recommended safe version.
 4. Revert or fix the defect on a branch, assign a new version, and repeat the complete checklist.
-5. Use `yak unyank MediaViewer <version>` only if the exact original artifact is later proven safe; never replace it with different bytes.
+5. Use `yak unyank media-viewer <version>` only if the exact original artifact is later proven safe; never replace it with different bytes.
 
 Do not delete tags or rewrite published release history. McNeel support is required for exceptional permanent package deletion.

@@ -25,7 +25,7 @@ namespace MediaViewer.Core.Tests
                 .Select(line => line.Substring("version:".Length).Trim())
                 .Single();
 
-            Assert.Equal("1.0.1", projectVersion);
+            Assert.Equal("2.0.0", projectVersion);
             Assert.DoesNotContain("AssemblyVersion", assemblyInfo);
             Assert.DoesNotContain("AssemblyFileVersion", assemblyInfo);
             Assert.Equal("$version", manifestVersion);
