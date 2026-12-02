@@ -6,6 +6,16 @@ The project intends to follow Semantic Versioning once the stabilization work re
 
 ## Unreleased
 
+### Public repository preparation
+
+#### Changed
+
+- Rewrote the README for people evaluating the project, with install, build, test and architecture sections.
+- Changed the copyright holder in `LICENSE` to Dusan Cvetković.
+- Removed the contact email from the plugin details that Rhino displays.
+- Moved the internal improvement plan to `docs/PLUGIN_IMPROVEMENT_PLAN.md`.
+- Extended `.gitignore` to cover environment files, local AI-tool settings, virtual environments and release archives.
+
 ### Baseline preserved on 2026-08-07
 
 The existing local upgrade was preserved as the starting point for the stabilization and modernization project. This baseline builds but is not considered production-ready.
@@ -86,7 +96,7 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 - Rhino-owned PiP behavior still requires interactive testing with dialogs, floating panels, and multiple monitors.
 - High-DPI and narrow-panel behavior still requires interactive Rhino smoke testing.
 
-See [PLUGIN_IMPROVEMENT_PLAN.md](PLUGIN_IMPROVEMENT_PLAN.md) for the implementation roadmap and release criteria.
+See [docs/PLUGIN_IMPROVEMENT_PLAN.md](docs/PLUGIN_IMPROVEMENT_PLAN.md) for the implementation roadmap and release criteria.
 
 ## 1.0.1 - 2025-02-26
 

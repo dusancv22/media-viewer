@@ -1,125 +1,202 @@
 # Media Viewer for Rhino
 
-Media Viewer is a Windows Rhino plugin that provides a dockable panel for viewing local images and embedded YouTube videos. It also includes image and video picture-in-picture windows.
+Keep your reference images and YouTube tutorials inside Rhino: a docked viewer with picture-in-picture windows, so you don't have to switch apps while you model. For Rhino 8 users on Windows.
 
-The panel is application-wide: changing Rhino documents keeps the same viewer session rather than creating per-document copies.
+[![CI](https://github.com/dusancv22/MediaViewer/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/dusancv22/MediaViewer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Current Status
+<!-- TODO screenshot: hero.png. Rhino 8 for Windows with a simple demo model in the viewport and the Media Viewer panel docked on the right, showing one reference image (your own photo or a public-domain image, no client work). Use the same Rhino theme for every shot. Capture the Rhino window only at 2x, export about 1600 px wide as PNG under 500 KB, save as docs/images/hero.png, then replace this comment with:
+<img src="docs/images/hero.png" alt="Rhino 8 with the Media Viewer panel docked beside the viewport, showing a reference image" width="100%">
+-->
 
-The implementation has completed its stabilization, UI, runtime, packaging, and automation phases. The documented interactive Rhino smoke-test pass remains before publication. The complete roadmap is maintained in [PLUGIN_IMPROVEMENT_PLAN.md](PLUGIN_IMPROVEMENT_PLAN.md).
+## What it does
+
+When you model from references, you usually keep an image viewer or a browser tab open next to Rhino and keep switching to it. Media Viewer puts those references in a Rhino panel instead. Open a folder of images or paste a YouTube link, and it stays docked beside the viewport. When you want it closer to your work, pop it out into a small window that floats above Rhino.
+
+**Download:** the `.yak` package from the [latest release](https://github.com/dusancv22/MediaViewer/releases/latest) (Windows, Rhino 8.32 or later).
 
 ## Features
 
-- Select one or more image files.
-- Load JPG, JPEG, PNG, and BMP images from a folder.
-- Navigate between selected images.
-- Automatic Rhino light/dark theme integration.
-- Image zoom and pan controls.
-- Filename, image count, and zoom context plus keyboard navigation shortcuts.
-- YouTube URL playback.
-- Image and video picture-in-picture windows.
-- Rhino-owned PiP windows with aspect-preserving resize, Escape-to-close, and display-change recovery.
-- Rhino panel and plugin icons.
+- **Reference images next to the viewport.** Open one or more JPG, PNG or BMP files, or a whole folder. Images are sorted by name the way people expect (`2` before `10`), and you step through them with the arrow buttons or the Left and Right keys.
+- **Zoom in on details.** Mouse-wheel zoom toward the cursor, from 10% to 500% of the fitted size. Drag to pan when zoomed in, and press `0` or **Fit Image** to fit the image again.
+- **YouTube tutorials without a browser.** Paste a YouTube link or video ID and the video plays inside the panel. Regular, `youtu.be`, Shorts, live, embed and mobile links all work.
+- **Picture-in-picture windows.** **Open in Window** pops the current image or video into a borderless window that stays on top of Rhino. Drag it anywhere, resize it without distorting the image, and close it with `Esc`.
+- **Looks like part of Rhino.** The panel uses Rhino's own panel, button and text colours, including light and dark themes, and updates when you change them.
+- **Leaves your files alone.** Images are copied into memory when opened, so you can rename, move or edit the original while it is on screen. Phone photos appear the right way up.
+- **Keyboard shortcuts.** `Ctrl+O` opens files, `Ctrl+Shift+O` opens a folder, and `+` / `-` zoom in and out.
 
-## Prerequisites
+<!-- TODO screenshots: add this section when the images exist (same theme and window size as the hero, about 1600 px wide, PNG under 500 KB; GIF 10 to 20 s, 800 to 1000 px wide, under 8 MB).
 
-- Windows 10 or later.
-- Rhino 8.32 or later for Windows.
-- Visual Studio 2022 or a compatible .NET SDK.
-- .NET 8 SDK.
-- .NET Framework 4.8 developer targeting pack.
-- Microsoft Edge WebView2 Evergreen Runtime for YouTube playback (Rhino 8 installations normally already have it).
+## Screenshots
 
-The Phase 0 baseline was verified with:
+<img src="docs/images/pip.png" alt="An image in a picture-in-picture window floating over the Rhino viewport" width="100%">
 
-- Rhino `8.33.26188.13001`.
-- .NET SDK `9.0.101`.
+*An image popped out into a picture-in-picture window while the model stays in view.*
 
-The YouTube modernization was also verified with WebView2 Runtime `151.0.4129.59`. If the runtime is missing, Media Viewer reports that prerequisite directly in the video area instead of failing silently.
+<img src="docs/images/video-panel.png" alt="A How to Rhino YouTube tutorial playing in the docked Media Viewer panel" width="100%">
 
-## Build
+*A YouTube tutorial playing in the docked panel.*
 
-Restore and build both configured targets:
+<img src="docs/images/demo.gif" alt="Loading an image, popping it out, then pasting a YouTube link and modeling while it plays" width="100%">
 
-```powershell
-dotnet restore MediaViewer.csproj
-dotnet build MediaViewer.csproj --configuration Debug
+*Load an image, pop it out, paste a YouTube link and keep modeling while it plays.*
+-->
+
+## How it works
+
+Media Viewer is a Rhino plug-in written in C# with Windows Forms. When Rhino loads it, the plug-in registers one panel that is shared across documents. The `MediaViewer` command shows or hides that panel.
+
+- **Images** are drawn by a zoomable image control. A small catalogue keeps the selected files in order, and a loader copies each image into memory so the file isn't locked.
+- **Videos** play in Microsoft Edge WebView2. The plug-in serves its own small page that embeds YouTube's privacy-enhanced player (`youtube-nocookie.com`). It blocks pop-ups and any navigation away from that page.
+- **Picture-in-picture windows** reuse the same image and video controls. They are owned by the Rhino main window, keep their aspect ratio when resized, and move back on screen if the display layout changes.
+
+The parsing, sorting, loading and layout maths live in `Core/`, which has no Rhino or UI code, so it can be unit-tested on its own.
+
+```mermaid
+flowchart LR
+    Plugin["MediaViewerPlugin<br/>registers the panel on load"] --> Panel
+    Command["MediaViewer command"] -->|show / hide| Panel["MediaViewerPanel<br/>docked Rhino panel"]
+    Panel --> Image["ZoomableImageControl"]
+    Panel --> Video["YouTubePlayerControl<br/>WebView2"]
+    Panel -->|Open in Window| PiP["Picture-in-picture windows<br/>owned by Rhino"]
+    PiP --> Image
+    PiP --> Video
+    Video -->|embedded player| YT["youtube-nocookie.com"]
+    Image --> Core
+    Video --> Core
+    PiP --> Core
+    subgraph Core["Core/ (no UI, unit-tested)"]
+        Catalog["ImageCatalog"]
+        Loader["ImageLoader"]
+        Viewport["ViewportTransformCalculator"]
+        Parser["YouTubeVideoIdParser"]
+        Page["YouTubeEmbedPageBuilder"]
+        Bounds["WindowBoundsCalculator"]
+    end
 ```
 
-Create a release build:
+## Tech stack
+
+| Area | Choice |
+|---|---|
+| Language | C# with nullable reference types |
+| Host | Rhino 8 for Windows, RhinoCommon 8.32 |
+| UI | Windows Forms |
+| Video | Microsoft Edge WebView2 and YouTube's privacy-enhanced embed |
+| Build targets | `net8.0-windows` (Rhino 8's default .NET runtime) and `net48` (Rhino 8 started with `/netfx`) |
+| Tests | xUnit on .NET 8 |
+| CI | GitHub Actions on Windows: build with warnings as errors, tests, format check, Yak package |
+| Packaging | Yak, the Rhino Package Manager format |
+
+Built with AI-assisted development. Architecture, review and testing by Dusan.
+
+## Getting started
+
+### Install
+
+1. Download `mediaviewer-<version>-rh8_32-win.yak` from the [latest release](https://github.com/dusancv22/MediaViewer/releases/latest).
+2. Drag the file onto an open Rhino 8 window. Rhino installs it through Package Manager.
+3. Restart Rhino, then type `MediaViewer` on the command line to show or hide the panel.
+
+You need Windows 10 or later and Rhino 8.32 or later. Video playback also needs the Microsoft Edge WebView2 Runtime, which is included with Windows 11 and is a free download from Microsoft for Windows 10. If it's missing, the video area says so.
+
+### Build from source
+
+Prerequisites:
+
+- Windows 10 or later
+- .NET 8 SDK or later (tested with 9.0.101)
+- .NET Framework 4.8 developer pack, for the `net48` build (installed with Visual Studio's .NET desktop workload)
+- Rhino 8.32 or later for Windows, to run the plug-in and to build the Yak package
+
+Clone and build, in PowerShell:
 
 ```powershell
+git clone https://github.com/dusancv22/MediaViewer.git
+cd MediaViewer
 dotnet build MediaViewer.csproj --configuration Release
 ```
 
-Run the automated test suite:
+The build writes two plug-ins:
+
+- `bin\Release\net8.0-windows\MediaViewer.rhp`, for Rhino 8's default .NET runtime
+- `bin\Release\net48\MediaViewer.rhp`, for Rhino 8 started with `/netfx`
+
+No configuration is needed: there are no environment variables or `.env` file.
+
+To try a build, drag `bin\Release\net8.0-windows\MediaViewer.rhp` onto Rhino 8 and run `MediaViewer`. For debugging, the Visual Studio and VS Code launch profiles in the repository start Rhino 8 with the build folder on its plug-in search path.
+
+To build the installable Yak package (uses Rhino 8's `yak.exe`, or pass `-YakPath`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build-package.ps1
+```
+
+The package and its SHA-256 checksum are written to `artifacts\packages\`.
+
+## Tests
 
 ```powershell
 dotnet test tests\MediaViewer.Core.Tests\MediaViewer.Core.Tests.csproj --configuration Release
 ```
 
-Run the complete local verification pipeline (restore, warning-as-error build, tests, formatting, metadata, Rhino compatibility scanning, and Yak packaging):
+The xUnit tests cover the code in `Core/` and the project metadata:
+
+- YouTube link parsing, including the link formats that are accepted and rejected
+- the embedded player page: privacy-enhanced domain, restricted permissions, rejected IDs
+- image ordering, duplicate removal and navigation limits
+- image loading: the source file is released, and missing or corrupt files are rejected
+- zoom and pan maths, and picture-in-picture window sizing and on-screen recovery
+- stable plug-in and panel IDs, a single version number for assembly and package, and the bundled icons
+
+Behaviour inside Rhino (panel layout, playback, window ownership, DPI) is checked by hand with [docs/RHINO_SMOKE_TESTS.md](docs/RHINO_SMOKE_TESTS.md).
+
+To run the full local check (restore, build with warnings as errors, tests, format check and, when Rhino 8 is installed, Rhino's compatibility scanner and the Yak package):
 
 ```powershell
-& .\scripts\verify.ps1 -RequireRhinoTools
+powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1
 ```
 
-The current project produces Rhino plugin assemblies under:
+## Project structure
 
-- `bin/Debug/net48/`
-- `bin/Debug/net8.0-windows/`
-- `bin/Release/net48/`
-- `bin/Release/net8.0-windows/`
-
-The .NET 8 target is the normal Rhino 8.20+ build. The .NET Framework 4.8 target is retained only for Rhino 8's optional Windows compatibility runtime. See McNeel's [current runtime guidance](https://developer.rhino3d.com/guides/rhinocommon/moving-to-dotnet-core/).
-
-## Run in Rhino
-
-Visual Studio launch profiles are available for Rhino 8's .NET and .NET Framework runtimes. Equivalent command-line launches are:
-
-```powershell
-& "C:\Program Files\Rhino 8\System\Rhino.exe" /netcore-8
-& "C:\Program Files\Rhino 8\System\Rhino.exe" /netfx
+```text
+Core/                 parsing, sorting, image loading and layout maths (no UI)
+tests/                xUnit tests for Core/ and project metadata
+scripts/              verify.ps1 (full check) and build-package.ps1 (Yak package)
+docs/                 release checklist, Rhino smoke tests, improvement plan
+Resources/            panel and plug-in icons
+Properties/           plug-in metadata and launch profiles
+.github/workflows/    CI
+*.cs                  plug-in, command, panel, video player and picture-in-picture windows
+manifest.yml          Yak package manifest
 ```
 
-After the plugin is loaded, run the `MediaViewer` Rhino command to show or hide the panel.
+## Status and roadmap
 
-## Compatibility Check
+Working today:
 
-Rhino's compatibility scanner can validate the release assembly:
+- Image viewing, zoom and pan, YouTube playback and picture-in-picture windows for images and video.
+- Both builds compile without warnings. The tests, the format check and Rhino's compatibility scanner pass locally. CI repeats the build, tests, format check and Yak package on every push.
 
-```powershell
-& "C:\Program Files\Rhino 8\System\netcore\compat.exe" `
-  -q --check-system-assemblies `
-  "bin\Release\net8.0-windows\MediaViewer.rhp"
-```
+Not done yet:
 
-## Packaging
+- The full interactive test matrix in [docs/RHINO_SMOKE_TESTS.md](docs/RHINO_SMOKE_TESTS.md) (both runtimes, high DPI, multiple monitors) hasn't been recorded.
+- Media Viewer isn't on Rhino Package Manager yet. Publishing it there is planned; until then, install from GitHub Releases.
 
-Build, stage, validate, and checksum the multi-target Windows package:
+Limitations:
 
-```powershell
-& .\scripts\build-package.ps1
-```
+- Windows only. The plug-in uses Windows Forms and WebView2, so there is no macOS version.
+- Rhino 8.32 or later only. Rhino 7 is not supported.
+- Videos need an internet connection, and videos whose owners turn off embedding won't play (the panel says why).
+- Opening a folder loads the images at its top level, not from subfolders.
+- GIFs aren't offered, because the viewer doesn't play animation.
 
-The script uses Rhino 8's bundled Yak executable by default and writes generated files under `artifacts/`. The package contains `net48/` and `net8.0/` plug-in layouts, a local Package Manager icon, the license, and this README. Pass `-SkipBuild` to package already-verified release outputs or `-YakPath` for a non-default Rhino installation.
-
-Because the project references RhinoCommon 8.32, Yak correctly tags the package for Rhino 8.32 or later on Windows.
-
-## Release Process
-
-GitHub Actions repeats the warning-as-error build, all tests, formatting checks, and Yak construction on every push and pull request. It retains the `.yak` package and SHA-256 file as a workflow artifact but never publishes automatically.
-
-Before publishing, complete [the release checklist](docs/RELEASE_CHECKLIST.md) and record both runtime results in [the Rhino smoke-test matrix](docs/RHINO_SMOKE_TESTS.md). These interactive tests cover behavior that CI cannot exercise inside the Rhino desktop host.
-
-## Development Workflow
-
-1. Follow the phases in `PLUGIN_IMPROVEMENT_PLAN.md`.
-2. Keep each functional commit buildable and narrowly scoped.
-3. Add automated tests when extracting testable logic or fixing regressions.
-4. Run both target builds after each material change.
-5. Complete the documented Rhino smoke-test matrix before publishing.
+Change history is in [CHANGELOG.md](CHANGELOG.md). Release steps are in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
+
+---
+
+Built by Dusan Cvetković. I build websites and small apps for businesses. [Upwork profile](https://www.upwork.com/freelancers/~0179899f9004c4dd00)
