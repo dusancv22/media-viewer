@@ -361,3 +361,21 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Environment files (keep the example template)
+.env
+.env.*
+!.env.example
+
+# Local AI-tool settings
+.claude/settings.local.json
+.mcp.json
+
+# Virtual environments
+.venv/
+venv/
+
+# Release archives and packages
+*.zip
+*.yak
+*.yak.sha256
