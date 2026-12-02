@@ -6,7 +6,6 @@ using Rhino.PlugIns;
 
 [assembly: PlugInDescription(DescriptionType.Address, "Belgrade, Serbia")]
 [assembly: PlugInDescription(DescriptionType.Country, "Serbia")]
-[assembly: PlugInDescription(DescriptionType.Email, "dusan@howtorhino.com")]
 [assembly: PlugInDescription(DescriptionType.Organization, "How to Rhino")]
 [assembly: PlugInDescription(DescriptionType.UpdateUrl, "https://howtorhino.com")]
 [assembly: PlugInDescription(DescriptionType.WebSite, "https://howtorhino.com")]
