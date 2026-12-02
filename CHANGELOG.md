@@ -4,13 +4,16 @@ All notable changes to Media Viewer will be documented in this file.
 
 The project intends to follow Semantic Versioning once the stabilization work reaches a releasable state.
 
-## Unreleased
+## 2.0.0
 
 ### Public repository preparation
 
 #### Changed
 
+- Set the version to 2.0.0.
+- Renamed the Yak package to `media-viewer` and pointed its project link to the GitHub repository.
 - Rewrote the README for people evaluating the project, with install, build, test and architecture sections.
+- Replaced the text-based architecture diagram with a designed image, built from `docs/diagrams/architecture.html`.
 - Changed the copyright holder in `LICENSE` to Dusan Cvetković.
 - Removed the contact email from the plugin details that Rhino displays.
 - Moved the internal improvement plan to `docs/PLUGIN_IMPROVEMENT_PLAN.md`.

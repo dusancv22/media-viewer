@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<!--
+  Media Viewer architecture diagram.
+  Source for docs/images/architecture-light.png and docs/images/architecture-dark.png.
+  Render with: node render.cjs (see README.md in this folder).
+  Icons: Lucide (https://lucide.dev), ISC license; notice in README.md in this folder.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Media Viewer architecture</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --group: #f3f5f8;
+    --group-border: #e3e8ef;
+    --subgroup: #eaf2fb;
+    --subgroup-border: #d3e4f6;
+    --card: #ffffff;
+    --card-border: #e2e7ee;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 16px -4px rgba(15, 23, 42, 0.12);
+    --title: #0f172a;
+    --muted: #5b6576;
+    --label: #64748b;
+    --accent: #0078d4;
+    --accent-text: #005fb8;
+    --chip: #e3effb;
+    --pill: #ffffff;
+    --pill-border: #c9dff5;
+    --tag: #ffffff;
+    --tag-border: #dde3eb;
+    --tag-text: #334155;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --group: #151b23;
+      --group-border: #252d38;
+      --subgroup: #172231;
+      --subgroup-border: #26384f;
+      --card: #1c2330;
+      --card-border: #2c3542;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 20px -6px rgba(0, 0, 0, 0.55);
+      --title: #e6edf3;
+      --muted: #9da7b3;
+      --label: #8b96a5;
+      --accent: #4ca3f0;
+      --accent-text: #79bbf5;
+      --chip: rgba(76, 163, 240, 0.16);
+      --pill: #1c2330;
+      --pill-border: #2f4b6b;
+      --tag: #1c2330;
+      --tag-border: #2c3542;
+      --tag-text: #c9d1d9;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: "Segoe UI", "Segoe UI Variable Text", system-ui, sans-serif;
+  }
+
+  #diagram {
+    position: relative;
+    width: 800px;
+    height: 1042px;
+    background: var(--bg);
+  }
+
+  .group {
+    position: absolute;
+    background: var(--group);
+    border: 1px solid var(--group-border);
+    border-radius: 22px;
+  }
+
+  .group.sub {
+    background: var(--subgroup);
+    border-color: var(--subgroup-border);
+    border-radius: 20px;
+  }
+
+  .label {
+    position: absolute;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--label);
+    white-space: nowrap;
+  }
+
+  svg.wires {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+  }
+
+  .wire {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    stroke-linecap: butt;
+  }
+
+  .arrowhead,
+  .port { fill: var(--accent); }
+
+  .card {
+    position: absolute;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 15px;
+    box-shadow: var(--shadow);
+  }
+
+  .chip {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--chip);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .chip svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .text { min-width: 0; }
+
+  .title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 21px;
+    color: var(--title);
+    white-space: nowrap;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    line-height: 19px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Pill and tag text is trimmed to its letters (x-height for the lowercase
+     pill labels, cap height for the CamelCase tags) and centred in a box of
+     whole-pixel height, instead of trusting the font's uneven line box. */
+  .pill {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    /* Chromium snaps text baselines to whole CSS pixels, so the space above the
+       letters moves in 1 px steps. A 29 px pill centred on a whole-pixel "top"
+       starts on a half pixel, which is the alignment that leaves equal space
+       above and below the x-height (measured on the 2x render: 20 / 20 px). */
+    height: 29px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-text);
+    background: var(--pill);
+    border: 1px solid var(--pill-border);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .pill span {
+    display: block;
+    line-height: 1;
+    text-box: trim-both ex alphabetic;
+  }
+
+  .tags {
+    position: absolute;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag {
+    height: 30px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--tag-text);
+    background: var(--tag);
+    border: 1px solid var(--tag-border);
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .tag span {
+    display: block;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+</style>
+</head>
+<body>
+<div id="diagram">
+
+  <!-- Groups -->
+  <div class="group" style="left:24px; top:24px; width:752px; height:644px;"></div>
+  <div class="label" style="left:48px; top:42px;">Rhino 8</div>
+
+  <div class="group sub" style="left:48px; top:344px; width:704px; height:300px;"></div>
+  <div class="label" style="left:72px; top:360px;">Media views</div>
+
+  <div class="group" data-group="core" style="left:24px; top:748px; width:428px; height:270px;"></div>
+  <div class="label" style="left:48px; top:766px;">Core/ · No UI · Unit-tested</div>
+
+  <div class="group" style="left:476px; top:748px; width:300px; height:148px;"></div>
+  <div class="label" style="left:500px; top:766px;">Internet</div>
+
+  <!-- Connectors: straight lines that stop 11 px short of the target edge;
+       the 10 px arrowhead starts where the line ends. -->
+  <svg class="wires" width="800" height="1042" viewBox="0 0 800 1042" aria-hidden="true">
+    <defs>
+      <marker id="head" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="4" markerHeight="4" orient="auto" markerUnits="strokeWidth">
+        <path class="arrowhead" d="M0 0.5 L10 5 L0 9.5 Z"/>
+      </marker>
+    </defs>
+    <!-- MediaViewerPlugin -> MediaViewerPanel -->
+    <path class="wire" d="M310 152 L310 213" marker-end="url(#head)"/>
+    <!-- MediaViewer command -> MediaViewerPanel (show / hide) -->
+    <path class="wire" d="M490 152 L490 213" marker-end="url(#head)"/>
+    <!-- MediaViewerPanel -> ZoomableImageControl -->
+    <path class="wire" d="M310 296 L310 385" marker-end="url(#head)"/>
+    <!-- MediaViewerPanel -> YouTubePlayerControl -->
+    <path class="wire" d="M490 296 L490 385" marker-end="url(#head)"/>
+    <!-- MediaViewerPanel -> picture-in-picture windows (Open in Window) -->
+    <path class="wire" d="M400 296 L400 537" marker-end="url(#head)"/>
+    <!-- Picture-in-picture windows reuse the image control and the player -->
+    <path class="wire" d="M250 548 L250 479" marker-end="url(#head)"/>
+    <path class="wire" d="M550 548 L550 479" marker-end="url(#head)"/>
+    <!-- Media views -> Core/ (starts at the group edge) -->
+    <circle class="port" cx="140" cy="644" r="4.5"/>
+    <path class="wire" d="M140 644 L140 737" marker-end="url(#head)"/>
+    <!-- YouTubePlayerControl -> youtube-nocookie.com (embedded player) -->
+    <path class="wire" d="M660 468 L660 793" marker-end="url(#head)"/>
+  </svg>
+
+  <!-- Rhino 8 -->
+  <div class="card" style="left:72px; top:80px; width:300px;">
+    <div class="chip"><svg viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M15 8V2"/><path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z"/><path d="M9 8V2"/></svg></div>
+    <div class="text"><div class="title">MediaViewerPlugin</div><div class="subtitle">Registers the panel on load</div></div>
+  </div>
+
+  <div class="card" style="left:428px; top:80px; width:300px;">
+    <div class="chip"><svg viewBox="0 0 24 24"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg></div>
+    <div class="text"><div class="title">MediaViewer command</div><div class="subtitle">Shows or hides the panel</div></div>
+  </div>
+
+  <div class="card" style="left:250px; top:224px; width:300px;">
+    <div class="chip"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></div>
+    <div class="text"><div class="title">MediaViewerPanel</div><div class="subtitle">Docked Rhino panel</div></div>
+  </div>
+
+  <!-- Media views -->
+  <div class="card" style="left:72px; top:396px; width:300px;">
+    <div class="chip"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>
+    <div class="text"><div class="title">ZoomableImageControl</div><div class="subtitle">Draws images with zoom and pan</div></div>
+  </div>
+
+  <div class="card" style="left:428px; top:396px; width:300px;">
+    <div class="chip"><svg viewBox="0 0 24 24"><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/><circle cx="12" cy="12" r="10"/></svg></div>
+    <div class="text"><div class="title">YouTubePlayerControl</div><div class="subtitle">Plays YouTube in WebView2</div></div>
+  </div>
+
+  <div class="card" style="left:220px; top:548px; width:360px;">
+    <div class="chip"><svg viewBox="0 0 24 24"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"/><rect width="10" height="7" x="12" y="13" rx="2"/></svg></div>
+    <div class="text"><div class="title">Picture-in-picture windows</div><div class="subtitle">Owned by the Rhino main window</div></div>
+  </div>
+
+  <!-- Core/ -->
+  <div class="card" style="left:44px; top:804px; width:388px;">
+    <div class="chip"><svg viewBox="0 0 24 24"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg></div>
+    <div class="text"><div class="title">Core library</div><div class="subtitle">Parsing, sorting, loading, layout maths</div></div>
+  </div>
+
+  <div class="tags" style="left:44px; top:892px; width:388px;">
+    <div class="tag"><span>ViewportTransformCalculator</span></div>
+    <div class="tag"><span>ImageCatalog</span></div>
+    <div class="tag"><span>YouTubeEmbedPageBuilder</span></div>
+    <div class="tag"><span>ImageLoader</span></div>
+    <div class="tag"><span>YouTubeVideoIdParser</span></div>
+    <div class="tag"><span>WindowBoundsCalculator</span></div>
+  </div>
+
+  <!-- Internet -->
+  <div class="card" style="left:496px; top:804px; width:260px;">
+    <div class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div>
+    <div class="text"><div class="title">youtube-nocookie.com</div><div class="subtitle">Privacy-enhanced player</div></div>
+  </div>
+
+  <!-- Connector labels -->
+  <div class="pill" style="left:490px; top:186px;"><span>show / hide</span></div>
+  <div class="pill" style="left:250px; top:508px;"><span>reuses</span></div>
+  <div class="pill" style="left:400px; top:508px;"><span>Open in Window</span></div>
+  <div class="pill" style="left:550px; top:508px;"><span>reuses</span></div>
+  <div class="pill" style="left:140px; top:708px;"><span>use</span></div>
+  <div class="pill" style="left:660px; top:708px;"><span>embedded player</span></div>
+
+</div>
+</body>
+</html>

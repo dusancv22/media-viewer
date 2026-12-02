@@ -2,7 +2,7 @@
 
 Keep your reference images and YouTube tutorials inside Rhino: a docked viewer with picture-in-picture windows, so you don't have to switch apps while you model. For Rhino 8 users on Windows.
 
-[![CI](https://github.com/dusancv22/MediaViewer/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/dusancv22/MediaViewer/actions/workflows/ci.yml)
+[![CI](https://github.com/dusancv22/media-viewer/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/dusancv22/media-viewer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 <!-- TODO screenshot: hero.png. Rhino 8 for Windows with a simple demo model in the viewport and the Media Viewer panel docked on the right, showing one reference image (your own photo or a public-domain image, no client work). Use the same Rhino theme for every shot. Capture the Rhino window only at 2x, export about 1600 px wide as PNG under 500 KB, save as docs/images/hero.png, then replace this comment with:
@@ -13,7 +13,7 @@ Keep your reference images and YouTube tutorials inside Rhino: a docked viewer w
 
 When you model from references, you usually keep an image viewer or a browser tab open next to Rhino and keep switching to it. Media Viewer puts those references in a Rhino panel instead. Open a folder of images or paste a YouTube link, and it stays docked beside the viewport. When you want it closer to your work, pop it out into a small window that floats above Rhino.
 
-**Download:** the `.yak` package from the [latest release](https://github.com/dusancv22/MediaViewer/releases/latest) (Windows, Rhino 8.32 or later).
+**Download:** the `.yak` package from the [latest release](https://github.com/dusancv22/media-viewer/releases/latest) (Windows, Rhino 8.32 or later).
 
 ## Features
 
@@ -52,28 +52,10 @@ Media Viewer is a Rhino plug-in written in C# with Windows Forms. When Rhino loa
 
 The parsing, sorting, loading and layout maths live in `Core/`, which has no Rhino or UI code, so it can be unit-tested on its own.
 
-```mermaid
-flowchart LR
-    Plugin["MediaViewerPlugin<br/>registers the panel on load"] --> Panel
-    Command["MediaViewer command"] -->|show / hide| Panel["MediaViewerPanel<br/>docked Rhino panel"]
-    Panel --> Image["ZoomableImageControl"]
-    Panel --> Video["YouTubePlayerControl<br/>WebView2"]
-    Panel -->|Open in Window| PiP["Picture-in-picture windows<br/>owned by Rhino"]
-    PiP --> Image
-    PiP --> Video
-    Video -->|embedded player| YT["youtube-nocookie.com"]
-    Image --> Core
-    Video --> Core
-    PiP --> Core
-    subgraph Core["Core/ (no UI, unit-tested)"]
-        Catalog["ImageCatalog"]
-        Loader["ImageLoader"]
-        Viewport["ViewportTransformCalculator"]
-        Parser["YouTubeVideoIdParser"]
-        Page["YouTubeEmbedPageBuilder"]
-        Bounds["WindowBoundsCalculator"]
-    end
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img src="docs/images/architecture-light.png" alt="Inside Rhino 8, the plug-in registers the Media Viewer panel and the MediaViewer command shows or hides it. The panel uses an image control and a WebView2 YouTube player, which picture-in-picture windows reuse; these use the UI-free Core library, and the player embeds YouTube's privacy-enhanced player." width="100%">
+</picture>
 
 ## Tech stack
 
@@ -94,7 +76,7 @@ Built with AI-assisted development. Architecture, review and testing by Dusan.
 
 ### Install
 
-1. Download `mediaviewer-<version>-rh8_32-win.yak` from the [latest release](https://github.com/dusancv22/MediaViewer/releases/latest).
+1. Download `media-viewer-<version>-rh8_32-win.yak` from the [latest release](https://github.com/dusancv22/media-viewer/releases/latest).
 2. Drag the file onto an open Rhino 8 window. Rhino installs it through Package Manager.
 3. Restart Rhino, then type `MediaViewer` on the command line to show or hide the panel.
 
@@ -112,8 +94,8 @@ Prerequisites:
 Clone and build, in PowerShell:
 
 ```powershell
-git clone https://github.com/dusancv22/MediaViewer.git
-cd MediaViewer
+git clone https://github.com/dusancv22/media-viewer.git
+cd media-viewer
 dotnet build MediaViewer.csproj --configuration Release
 ```
 
@@ -163,7 +145,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1
 Core/                 parsing, sorting, image loading and layout maths (no UI)
 tests/                xUnit tests for Core/ and project metadata
 scripts/              verify.ps1 (full check) and build-package.ps1 (Yak package)
-docs/                 release checklist, Rhino smoke tests, improvement plan
+docs/                 release checklist, Rhino smoke tests, improvement plan, architecture diagram
 Resources/            panel and plug-in icons
 Properties/           plug-in metadata and launch profiles
 .github/workflows/    CI
