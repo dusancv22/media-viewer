@@ -4,7 +4,7 @@ All notable changes to Media Viewer will be documented in this file.
 
 The project intends to follow Semantic Versioning once the stabilization work reaches a releasable state.
 
-## 2.0.0
+## 2.0.0 - 2026-12-03
 
 ### Public repository preparation
 
