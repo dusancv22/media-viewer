@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!--
+  GitHub social preview (1280 x 640) for Media Viewer.
+  Source for docs/images/social-preview.png. Render with: node render.cjs (see README.md).
+  Uses ../images/hero.png, so render the screenshots first.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Media Viewer social preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d1117;
+    font-family: "Segoe UI", "Segoe UI Variable Text", system-ui, sans-serif;
+  }
+
+  #preview {
+    position: relative;
+    width: 1280px;
+    height: 640px;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 520px at 88% 18%, rgba(76, 163, 240, 0.16), transparent 60%),
+      #0d1117;
+  }
+
+  .copy {
+    position: absolute;
+    left: 72px;
+    top: 0;
+    bottom: 0;
+    width: 440px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+  }
+
+  .eyebrow {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #79bbf5;
+  }
+
+  h1 {
+    font-size: 68px;
+    line-height: 1.02;
+    font-weight: 700;
+    color: #e6edf3;
+  }
+
+  p {
+    font-size: 26px;
+    line-height: 1.35;
+    color: #a9b4c2;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .chip {
+    height: 36px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+    font-weight: 600;
+    color: #c9d1d9;
+    background: #1c2330;
+    border: 1px solid #2c3542;
+    border-radius: 999px;
+  }
+
+  .shot {
+    position: absolute;
+    left: 560px;
+    top: 104px;
+    width: 800px;
+    border-radius: 16px;
+    border: 1px solid #2c3542;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(76, 163, 240, 0.08);
+  }
+</style>
+</head>
+<body>
+<div id="preview">
+  <div class="copy">
+    <div class="eyebrow">Rhino 8 plug-in</div>
+    <h1>Media Viewer</h1>
+    <p>Reference images and YouTube tutorials inside Rhino, with picture&#8209;in&#8209;picture.</p>
+    <div class="chips">
+      <div class="chip">Windows</div>
+      <div class="chip">Rhino 8.32+</div>
+      <div class="chip">MIT license</div>
+    </div>
+  </div>
+  <img class="shot" src="../images/hero.png" alt="">
+</div>
+</body>
+</html>

@@ -5,9 +5,7 @@ Keep your reference images and YouTube tutorials inside Rhino: a docked viewer w
 [![CI](https://github.com/dusancv22/media-viewer/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/dusancv22/media-viewer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-<!-- TODO screenshot: hero.png. Rhino 8 for Windows with a simple demo model in the viewport and the Media Viewer panel docked on the right, showing one reference image (your own photo or a public-domain image, no client work). Use the same Rhino theme for every shot. Capture the Rhino window only at 2x, export about 1600 px wide as PNG under 500 KB, save as docs/images/hero.png, then replace this comment with:
-<img src="docs/images/hero.png" alt="Rhino 8 with the Media Viewer panel docked beside the viewport, showing a reference image" width="100%">
--->
+<img src="docs/images/hero.png" alt="Rhino 8 with a vase model in the viewport and the Media Viewer panel docked beside it, showing a reference image of the vase" width="100%">
 
 ## What it does
 
@@ -25,29 +23,26 @@ When you model from references, you usually keep an image viewer or a browser ta
 - **Leaves your files alone.** Images are copied into memory when opened, so you can rename, move or edit the original while it is on screen. Phone photos appear the right way up.
 - **Keyboard shortcuts.** `Ctrl+O` opens files, `Ctrl+Shift+O` opens a folder, and `+` / `-` zoom in and out.
 
-<!-- TODO screenshots: add this section when the images exist (same theme and window size as the hero, about 1600 px wide, PNG under 500 KB; GIF 10 to 20 s, 800 to 1000 px wide, under 8 MB).
-
 ## Screenshots
 
-<img src="docs/images/pip.png" alt="An image in a picture-in-picture window floating over the Rhino viewport" width="100%">
+<img src="docs/images/pip.png" alt="The reference image in a picture-in-picture window floating over the Rhino viewport, next to the vase model" width="100%">
 
 *An image popped out into a picture-in-picture window while the model stays in view.*
 
-<img src="docs/images/video-panel.png" alt="A How to Rhino YouTube tutorial playing in the docked Media Viewer panel" width="100%">
+<img src="docs/images/video-panel.png" alt="A How to Rhino YouTube tutorial playing in the docked Media Viewer panel, with the YouTube URL field below it" width="100%">
 
-*A YouTube tutorial playing in the docked panel.*
+*A How to Rhino tutorial playing in the docked panel.*
 
-<img src="docs/images/demo.gif" alt="Loading an image, popping it out, then pasting a YouTube link and modeling while it plays" width="100%">
+<img src="docs/images/demo.gif" alt="Loading a reference image, popping it out into a window, then pasting a YouTube link and orbiting the model while the tutorial plays" width="100%">
 
-*Load an image, pop it out, paste a YouTube link and keep modeling while it plays.*
--->
+*Load an image, pop it out, paste a YouTube link and keep working in the viewport while it plays.*
 
 ## How it works
 
 Media Viewer is a Rhino plug-in written in C# with Windows Forms. When Rhino loads it, the plug-in registers one panel that is shared across documents. The `MediaViewer` command shows or hides that panel.
 
 - **Images** are drawn by a zoomable image control. A small catalogue keeps the selected files in order, and a loader copies each image into memory so the file isn't locked.
-- **Videos** play in Microsoft Edge WebView2. The plug-in serves its own small page that embeds YouTube's privacy-enhanced player (`youtube-nocookie.com`). It blocks pop-ups and any navigation away from that page.
+- **Videos** play in Microsoft Edge WebView2, hosted directly on the WebView2 component that Rhino 8 already loads, so other plug-ins that ship their own WebView2 libraries don't interfere. Browser data is kept in `%LOCALAPPDATA%\MediaViewer\WebView2`. The plug-in serves its own small page that embeds YouTube's privacy-enhanced player (`youtube-nocookie.com`). It blocks pop-ups and any navigation away from that page.
 - **Picture-in-picture windows** reuse the same image and video controls. They are owned by the Rhino main window, keep their aspect ratio when resized, and move back on screen if the display layout changes.
 
 The parsing, sorting, loading and layout maths live in `Core/`, which has no Rhino or UI code, so it can be unit-tested on its own.
@@ -130,8 +125,9 @@ The xUnit tests cover the code in `Core/` and the project metadata:
 - image loading: the source file is released, and missing or corrupt files are rejected
 - zoom and pan maths, and picture-in-picture window sizing and on-screen recovery
 - stable plug-in and panel IDs, a single version number for assembly and package, and the bundled icons
+- the video player: it hosts WebView2 directly with a per-user data folder, on the WebView2 version Rhino 8 loads
 
-Behaviour inside Rhino (panel layout, playback, window ownership, DPI) is checked by hand with [docs/RHINO_SMOKE_TESTS.md](docs/RHINO_SMOKE_TESTS.md).
+Behaviour inside Rhino (panel layout, playback, window ownership, DPI) is checked with the matrix in [docs/RHINO_SMOKE_TESTS.md](docs/RHINO_SMOKE_TESTS.md), which also records the latest results.
 
 To run the full local check (restore, build with warnings as errors, tests, format check and, when Rhino 8 is installed, Rhino's compatibility scanner and the Yak package):
 
@@ -145,7 +141,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1
 Core/                 parsing, sorting, image loading and layout maths (no UI)
 tests/                xUnit tests for Core/ and project metadata
 scripts/              verify.ps1 (full check) and build-package.ps1 (Yak package)
-docs/                 release checklist, Rhino smoke tests, improvement plan, architecture diagram
+docs/                 release checklist, Rhino smoke tests, improvement plan, diagram sources, README images
 Resources/            panel and plug-in icons
 Properties/           plug-in metadata and launch profiles
 .github/workflows/    CI
@@ -159,11 +155,17 @@ Working today:
 
 - Image viewing, zoom and pan, YouTube playback and picture-in-picture windows for images and video.
 - Both builds compile without warnings. The tests, the format check and Rhino's compatibility scanner pass locally. CI repeats the build, tests, format check and Yak package on every push.
+- Smoke-tested inside Rhino 8.37 with its default .NET runtime on 3 December 2026; the results are in [docs/RHINO_SMOKE_TESTS.md](docs/RHINO_SMOKE_TESTS.md).
 
 Not done yet:
 
-- The full interactive test matrix in [docs/RHINO_SMOKE_TESTS.md](docs/RHINO_SMOKE_TESTS.md) (both runtimes, high DPI, multiple monitors) hasn't been recorded.
+- The .NET Framework runtime, high-DPI scaling, theme switching and the checks that need a person at the keyboard (see [docs/RHINO_SMOKE_TESTS.md](docs/RHINO_SMOKE_TESTS.md)) haven't been run.
 - Media Viewer isn't on Rhino Package Manager yet. Publishing it there is planned; until then, install from GitHub Releases.
+
+Known issues:
+
+- Closing the panel clears what it was showing; it reopens empty.
+- If something inside the player tries to navigate away, the navigation is blocked, but the panel then shows a connection error instead of the "blocked" message.
 
 Limitations:
 

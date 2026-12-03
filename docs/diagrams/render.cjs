@@ -77,6 +77,24 @@ async function main() {
       console.log(`${output}: ${info.width}x${info.height}, ${info.size} bytes`);
       await page.close();
     }
+
+    // GitHub social preview: 1280 x 640, under 1 MB, built around ../images/hero.png.
+    const preview = await browser.newPage({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 1 });
+    await preview.goto(pathToFileURL(path.join(__dirname, "social-preview.html")).href);
+    await preview.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((image) => image.decode()));
+    });
+    const previewRaw = await preview.locator("#preview").screenshot({ type: "png" });
+    const previewOutput = path.join(outputDirectory, "social-preview.png");
+    const previewInfo = await sharp(previewRaw)
+      .png({ palette: true, quality: 92, effort: 10, compressionLevel: 9 })
+      .toFile(previewOutput);
+    if (previewInfo.size > 1024 * 1024) {
+      throw new Error(`${previewOutput} is ${previewInfo.size} bytes, over the 1 MB limit.`);
+    }
+    console.log(`${previewOutput}: ${previewInfo.width}x${previewInfo.height}, ${previewInfo.size} bytes`);
+    await preview.close();
   } finally {
     await browser.close();
   }

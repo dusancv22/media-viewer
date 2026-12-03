@@ -18,6 +18,23 @@ The project intends to follow Semantic Versioning once the stabilization work re
 - Removed the contact email from the plugin details that Rhino displays.
 - Moved the internal improvement plan to `docs/PLUGIN_IMPROVEMENT_PLAN.md`.
 - Extended `.gitignore` to cover environment files, local AI-tool settings, virtual environments and release archives.
+- Added README screenshots, a demo GIF and a social preview image, captured in Rhino 8.37.
+- Recorded the results of a scripted smoke-test run inside Rhino 8.37 in `docs/RHINO_SMOKE_TESTS.md`.
+
+### Fixes from testing inside Rhino
+
+#### Fixed
+
+- YouTube playback failed to start inside Rhino 8 with "Method not found: CoreWebView2Profile.add_Deleted". Rhino loads its own WebView2 Core 1.0.1938.49 before any plug-in, and the bundled WinForms WebView2 control (1.0.4078.44), or one loaded first by another plug-in, needed a newer Core. The player now hosts Rhino's WebView2 Core directly through `CoreWebView2Controller`, the WinForms wrapper is no longer used or shipped, and the WebView2 package is pinned to 1.0.1938.49.
+- The video player's WebView2 data folder defaulted to Rhino's install folder, which is not writable ("Access is denied"). Browser data now lives in `%LOCALAPPDATA%\MediaViewer\WebView2`.
+- If the WebView2 browser process ends, the player reports it and the next load starts a new browser without restarting Rhino. The package build now checks that the bundled WebView2 Core matches the referenced version.
+
+#### Known issues
+
+- Closing the panel discards its content; it reopens empty.
+- After a blocked navigation inside the player, the "blocked" message is replaced by "The YouTube player page could not be loaded. Check your internet connection."
+- A corrupt image file reports GDI+'s "Parameter is not valid." rather than a plain explanation.
+- The .NET Framework 4.8 runtime, high-DPI scaling, theme switching and modal dialogs over PiP windows have not been tested inside Rhino.
 
 ### Baseline preserved on 2026-08-07
 
@@ -95,9 +112,7 @@ The existing local upgrade was preserved as the starting point for the stabiliza
 
 #### Known issues
 
-- WebView2 playback still requires interactive smoke testing inside Rhino.
-- Rhino-owned PiP behavior still requires interactive testing with dialogs, floating panels, and multiple monitors.
-- High-DPI and narrow-panel behavior still requires interactive Rhino smoke testing.
+- Superseded by the testing inside Rhino recorded above and in `docs/RHINO_SMOKE_TESTS.md`.
 
 See [docs/PLUGIN_IMPROVEMENT_PLAN.md](docs/PLUGIN_IMPROVEMENT_PLAN.md) for the implementation roadmap and release criteria.
 
