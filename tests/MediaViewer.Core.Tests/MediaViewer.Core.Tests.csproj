@@ -29,5 +29,6 @@
     <None Include="..\..\Resources\plugin-utility24.ico" Link="Repository\Resources\plugin-utility24.ico" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\MediaViewerPanel.cs" Link="Repository\MediaViewerPanel.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\MediaViewerPlugin.cs" Link="Repository\MediaViewerPlugin.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\YouTubePlayerControl.cs" Link="Repository\YouTubePlayerControl.cs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

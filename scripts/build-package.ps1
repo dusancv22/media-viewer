@@ -87,6 +87,26 @@ foreach ($framework in $frameworks) {
     }
 }
 
+# The player hosts the WebView2 Core that Rhino 8 preloads, so the bundled Core must be the
+# version the project references (Rhino's). A newer one would expose APIs Rhino's copy lacks.
+$webView2Node = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='Microsoft.Web.WebView2']")
+if ($null -eq $webView2Node) {
+    throw "MediaViewer.csproj does not reference Microsoft.Web.WebView2."
+}
+
+$expectedWebView2 = $webView2Node.GetAttribute("Version")
+foreach ($framework in $frameworks) {
+    $core = Join-Path (Join-Path $stagingRoot $framework.Package) "Microsoft.Web.WebView2.Core.dll"
+    if (-not (Test-Path -LiteralPath $core)) {
+        throw "Missing Microsoft.Web.WebView2.Core.dll for $($framework.Package)."
+    }
+
+    $coreVersion = (Get-Item -LiteralPath $core).VersionInfo.FileVersion
+    if ($coreVersion -ne $expectedWebView2) {
+        throw "Bundled WebView2 Core for $($framework.Package) is $coreVersion; expected $expectedWebView2."
+    }
+}
+
 Copy-Item -LiteralPath (Join-Path $repositoryRoot "manifest.yml") -Destination $stagingRoot
 Copy-Item -LiteralPath (Join-Path $repositoryRoot "icon.png") -Destination $stagingRoot
 Copy-Item -LiteralPath (Join-Path $repositoryRoot "LICENSE") -Destination $stagingRoot
@@ -141,6 +161,7 @@ try {
     $forbiddenEntries = @($entries | Where-Object {
         $_ -match "\.pdb$" -or
         $_ -match "Microsoft\.Web\.WebView2\.Wpf" -or
+        $_ -match "Microsoft\.Web\.WebView2\.WinForms" -or
         $_ -match "(^|/)Resources/"
     })
     if ($forbiddenEntries.Count -gt 0) {

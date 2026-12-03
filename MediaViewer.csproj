@@ -24,7 +24,11 @@
   </PropertyGroup>
   
   <ItemGroup>
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4078.44" />
+    <!-- Rhino 8 preloads its own Microsoft.Web.WebView2.Core 1.0.1938.49 (Rhino 8\System),
+         and the player hosts that Core directly. Compile against the same version so the
+         plug-in never calls Core members that Rhino's copy lacks. Only Core is used:
+         the WinForms and WPF wrappers are removed from the references and the output. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.1938.49" />
     <PackageReference Include="RhinoCommon" Version="8.32.26160.13001" ExcludeAssets="runtime" />
   </ItemGroup>
   
@@ -42,12 +46,12 @@
   </ItemGroup>
 
   <Target Name="RemoveUnusedWebView2DevelopmentAssets" AfterTargets="Build">
-    <Delete Files="$(TargetDir)Microsoft.Web.WebView2.Wpf.dll;$(TargetDir)Microsoft.Web.WebView2.Wpf.xml;$(TargetDir)Microsoft.Web.WebView2.Core.xml;$(TargetDir)Microsoft.Web.WebView2.WinForms.xml" />
+    <Delete Files="$(TargetDir)Microsoft.Web.WebView2.Wpf.dll;$(TargetDir)Microsoft.Web.WebView2.Wpf.xml;$(TargetDir)Microsoft.Web.WebView2.WinForms.dll;$(TargetDir)Microsoft.Web.WebView2.WinForms.xml;$(TargetDir)Microsoft.Web.WebView2.Core.xml" />
   </Target>
 
-  <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+  <Target Name="RemoveUnusedWebView2WrapperReferences" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
-      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf' Or '%(Reference.Filename)' == 'Microsoft.Web.WebView2.WinForms'" />
     </ItemGroup>
   </Target>
   
